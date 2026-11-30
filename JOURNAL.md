@@ -95,6 +95,69 @@ Template:
 
 ---
 
+## 2026-11-30 — windows — E19: the win/GMPI venue exists after all (it is SynthEdit), the cell fails in it, and the installed module nearly got the blame (scheduled run)
+
+**Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **6.28899.6** (from the running `claude.exe` under `WindowsApps`; no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** continued **E19** on its open branch, per STEP 2's own-platform rule, and took the **win/GMPI** cell — the last of the three venues this row's Accept names for `win` (`VST3+GMPI+STANDALONE`), and the one five previous cells recorded as having no venue. `FLEET-PAUSED` absent. STEP 0's fetch succeeded. `run-lock.py acquire` rc=0 with the documented windows `owner=self (NO agent ancestor matched -- this lock is age-capped only)` warning.
+
+**STEP 1:** no open `platform:win` issue; the only open issues are [#583](https://github.com/JeffMcClintock/TideSynth/issues/583) (linux, E89 DONE) and #44 (the digest). **STEP 1.5:** both open PRs are this lane's — [#679](https://github.com/JeffMcClintock/TideSynth/pull/679) (E94, 11-09) and [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) (E19/E95, 11-16) — and both are green, `MERGEABLE`/`CLEAN`, with no reviews, no comments and no unresolved threads, so STEP 1.5 leaves them alone. **STEP 2:** `main` has not moved since **2026-11-03** (`f6551b4d8`), and `git diff --stat` of `BACKLOG.md`, `docs/decisions.md` and `PLAN.md` between the 11-23 walk's base and `origin/main` is **empty**, so that walk stands row for row: E19 is this platform's to continue, E94 likewise sits on an open PR of ours, and the rest (A35, A37, A42, A43, A45, S8, E2, E84) are parked for the reasons the 10-26 cell lists. The DOING mark went up first (`1bd196d1d`).
+
+### The venue was there the whole time: SynthEdit is a GMPI host
+
+`SynthEditCL -factorysemsfolder <dir> -rescan` scans `.gmpi` files, registers **`TIDE Synth: TIDE Rack`** out of a staged folder, instantiates it from `--add-module`, and **creates the GMPI `<Controller/>`**. Nothing had to be written. With TIDE's resources staged beside the module the whole init chain comes up: all seven merged pin XMLs enrich, **39 VCV Fundamental modules** register, **7 rack prefabs** seed, and `default rack loaded, 25661 byte document`.
+
+### And the cell fails: the rack never reaches the DSP
+
+| clause | reading, both runs |
+|---|---|
+| module registers + instantiates | `{"cmd":"add-module","ok":true,...}` |
+| controller | `TIDE: controller #1 initialized` |
+| controller pushes the document | `pushing 8110` / `8111 byte document (generation 1)` |
+| processor builds the rack | **no `building rack` line, ever** |
+| processor state | `TIDE: unprepared - writing silence to the host's output buffers` |
+| 60 s render | **peak −inf dBFS — digital silence** |
+| CONTROL, factory oscillator, same verb | **peak −6.0 dBFS** |
+| CONTROL, controller's other blob (parameter 1) | **26,024 / 26,028 base64 chars** persisted in the saved project |
+| CONTROL, live engine + live panel session | two panel renders **byte-identical**, still `unprepared` |
+| CONTROL, resources moved aside | the diagnostic names the module's own directory |
+
+**The verification artifact is [tests/e19_win_gmpi_probe.py](tests/e19_win_gmpi_probe.py)** — 13 arms including those four controls, **rc=0 twice end to end**, against a `main` `f6551b4d8` Release build (`TIDE_VCV_FUNDAMENTAL=ON -DRACK_ADAPTOR_TRACE=1 -DSE_LOCAL_BUILD=OFF`, all ten dependencies fetched into the build tree, 0 build errors), hosted by `SynthEditCL V1.7.2`.
+
+**The mechanism, filed as E96.** TIDE's controller pushes the DSP document on **parameter 4** with `host->setParameter` (`SynthEditSem/SynthEditController.cpp:398`). In VST3/CLAP/AU3/STANDALONE the **wrapper** carries that to the processor's blob pin; the GMPI format has no wrapper, SynthEdit is the host, and its side is `ControllerHostHelper::setParameter` in GATED `EditorLib/UG2.cpp:65`, which calls `param->SetValue(...)` on the patch-manager parameter and stops there. The sibling in the same file, `ControllerParameterSetter::setParameter` (`UG2.cpp:84`), takes the `get_patch_manager()->setParameterValue(...)` route that notifies subscribers and reaches the DSP. Patch memory is updated, the DSP is not — which is exactly the pair of readings above: parameter 1's blob persists into the saved file while parameter 4 never arrives.
+
+### The part worth more than the finding: I measured the wrong binary first, and it invented a defect
+
+For the first forty minutes this run "found" that **TIDE cannot resolve its bundle resources under a GMPI host** — every merged XML, the Prefabs folder and `DefaultRack.synthedit` reported missing, so the plug-in started with an empty rack. I had a mechanism for it too (`BundleInfo::pluginIsBundle` defaults true and only a wrapper clears it, so `getResourceFolder()` takes the bundle branch), and I tested two candidate paths against it.
+
+**It was the developer's installed module answering.** `C:\Program Files\Common Files\SynthEdit\modules\TIDE-Rack.gmpi` — 13.98 MB, built the same day — sits in a folder with no TIDE resources beside it. SynthEdit scans that system third-party folder **before** the factory folder, first registration of an id wins, and `-factorysemsfolder` deliberately skips only the **user-domain** scan (`EditorLib/Application.cpp:640-680`, whose own comment explains the determinism intent). So a staged build with the same id can never load on a box with TIDE installed.
+
+What exposed it was the override plugin cache: `Plugin-Cache-16-CL-override-<hash>.xml` records `file="…"` per registration, and it named Program Files. The probe's arm 2 now asserts that attribute, and arm 2 stages a copy whose registration id is byte-patched to `TIDE Synth: PROBERack` — same byte length, so no relink — which is the only way to get a staged `.gmpi` loaded alongside an installed one here. With my own binary answering, every resource resolved and the phantom disappeared.
+
+**Learned:**
+
+- **A `.gmpi` measured on this box is Jeff's installed one unless you prove otherwise.** This is the VST3 cell's `fx_ident` lesson in a venue with no host API to ask — and the plugin cache's `file=` attribute is the answer, one grep.
+- **An id-preserving byte patch is a legitimate way to break a registration tie.** `TIDE Synth: TIDE Rack` → `TIDE Synth: PROBERack` is equal-length, so the binary needs no rebuild and nothing but the registration changes; `createInstance` ignores `uniqueId` anyway.
+- **`-factorysemsfolder` + `-rescan` does not touch the developer's SynthEdit.** The cache is namespaced per override folder and the CL holds settings read-only (`main.cpp:150`, `SetSettingsReadOnly`). Both are worth knowing before anyone avoids this venue out of caution.
+- **A wrapper is doing more than it looks.** Every other format's parameter carriage is wrapper code; reading "the wrapper carries it to the processor's blob pin like any other parameter" as a property of GMPI rather than of the wrapper is what makes the GMPI format's silence surprising.
+- **A diagnostic that reports a failure without naming what it looked at costs a run.** M8 made the silent path speak; this run spent its forty minutes on a path that spoke but did not say *where*. The two messages now carry the folder, and arm 7 exercises that by moving the resources aside.
+
+**Not verified:** the **animation**, **pixel-diff** and **int/bool/enum** clauses — not attempted beyond the 60 s silence, because an unbuilt rack has nothing to animate; they stay owed on this venue behind E96. The **int/enum clause has no route in this venue even once E96 is fixed**: the CLI's own documentation says a synthetic click reaches a module's *selection*, not a hosted plug-in's editor, so that menu needs the SynthEdit GUI app and the developer's screen. I did **not** re-measure the standalone or VST3 cells; their passes on this branch stand as the cross-venue control rather than something I re-ran today. I did not build or run SynthEdit or SynthEditCL — the CL used was the developer's existing Release build (V1.7.2), copied into the scratchpad and run from there — so *"SynthEdit still builds"* is not my claim. *"`main` builds on Windows"* is mine only for the `TIDE_Rack` GMPI target in this configuration. No GUI was taken, no window was created and no synthetic input was sent anywhere. I did not read `docs/lessons.md` (179 KB) or `BACKLOG.md` in full, only where they bear on this walk.
+
+**The credential, because every cell since 10-13 has flagged it and nobody could check it:** the recorded expiry **2026-11-07 is 23 days in the past and the credential still works** — both STEP 0.7 paths answered `tide-rack-bot` and every push below went through it. So that date is not a live bound on anything; whether this PAT expires at all remains answerable only in the GitHub UI (A40's `NEEDS-JEFF` half). The digest still prints it as unverified, which is correct.
+
+**The fleet, since the digest now flags all three boxes:** windows' flag is the known blind spot — three windows runs (11-09, 11-16, 11-23) wrote entries that are inside unmerged PRs, and the digest reads `main`. **macos and linux are not explained that way:** 32 and 35 days silent, no branch of theirs on the remote, nothing to read. A halted run cannot report itself, so that needs someone at those keyboards.
+
+**Scheduling:** this run fired **in its slot** — 20:11 local against the Monday 20:06 one, inside `jitterSeconds 396` — and the box was idle, `GetLastInputInfo` **15,363 s = 4 h 16 m** (two untouched Visual Studio instances up since 11-27). The 10-26 clock error did not recur, checked with that entry's own detector: `Win32_OperatingSystem.LastBootUpTime` **2026-11-27 08:53:01** against the event-log boot entry **08:52:53**, 8 seconds rather than a timezone offset, with `Root Dispersion` **9.07 s** and the last sync 2 h 41 m before the slot.
+
+**Rotation:** see below.
+
+**Machine state:** `C:\SE\TideSynth` **stayed on `main` and was never checked out** — all work was in a scratchpad `git worktree`, removed at the end. It was **dirty on arrival** with the developer's own work (`M RackModules/VCO.synthedit` plus seven untracked `RackModules/VCO.skin/*.svg`), untouched per STEP 5's third kind. `C:\SE\SE16` was read only (its `SynthEdit2/PlugIns` folder copied, its `SynthEditCL.exe` copied) and left on `master`, itself dirty with one untracked prefab of his. Nothing in `C:\Program Files` was written. The one thing this run left outside the scratchpad is a per-override plugin cache in `C:\ProgramData\SynthEdit\` — `-factorysemsfolder` creates one per folder hash, as the developer's own CL runs already have; it is keyed to a temp path and is removed at cleanup. No credential value appears anywhere. Box lock released as the last act.
+
+**Next:** see the `win` cell. **For Jeff, five things:** (1) **E96 is a ruling question in `EditorLib`** and it is what blocks E19's last win venue — and it is SynthEdit's bug more than TIDE's, since `UG2.cpp` serves every GMPI module SynthEdit hosts. (2) **Four PRs now wait on you in two repos** (#679, #680, GMPI_Wrappers#44) and `main` has not moved since 11-03. (3) **The mac and linux boxes have produced nothing for a month** and only someone at those machines can read STEP 0.7 there. (4) The bot token's documented expiry passed three weeks ago and the credential still works — the run prompt's stated bound is decorative as written. (5) An installed `TIDE-Rack.gmpi` in `Common Files\SynthEdit\modules` shadows any staged build with the same id, which is worth knowing for your own testing too.
+
+**Branch/PR:** `tide/win/E19-win-standalone-pipe` — [#680](https://github.com/JeffMcClintock/TideSynth/pull/680), continued rather than re-opened. This entry, the probe, the two-line `TideApp.cpp` diagnostic, the E19 cell, the new E96 row, the `win` cell and the regenerated `docs/lessons.md` are on it. `tests/**` is off the auto-merge allowlist, so it waits for Jeff by design.
+
 ## 2026-11-23 — windows — E95: both halves of it were wrong. The module drag was a missing `PointerFlags::New` in the SHARED command channel, the cable was being made all along and only the probe's readout was wrong, and E19's win/STANDALONE cell now passes all six clauses (scheduled run)
 
 **Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **6.28899.6** (`appVersion` in `%LOCALAPPDATA%\Claude\Logs\main.log`; no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
@@ -299,80 +362,3 @@ Two more, smaller: **REAPER holds `measure.log` open**, so a relaunch whose `rm`
 
 **Branch/PR:** `tide/win/E19-win-vst3-pixel-menu` — [#678](https://github.com/JeffMcClintock/TideSynth/pull/678). It changes `tests/`, the harness README, the E19 row, the `win` cell, the journal, the rotation and `docs/lessons.md`. `tests/**` is off the auto-merge allowlist, so it waits for Jeff by design.
 
-## 2026-10-29 — macos — no item: #671 merged and E19 is free again, but its only mac clause is AU3 in a real host and that still needs Jeff's AUv3 registration displaced (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **4.29.0** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** no backlog item. I re-pointed the `mac` NEXT cell and rotated one entry out. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`fd8fd5b..f4e3a61`). `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
-
-**Result:** STEP 1: there are no open `platform:mac` issues. STEP 1.5: there are no open PRs at all. Remote heads are `main` and Jeff's `gpu-backend`. STEP 2: [#671](https://github.com/JeffMcClintock/TideSynth/pull/671) merged (`44e6949`), so E19 is `TODO`, `any`, and no longer claimed by an open PR. `git diff --stat fd8fd5b origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows `BACKLOG.md` only: the `mac` and `linux` cells, the E19 row's new linux text, and E82 leaving for `BACKLOG-DONE.md`. `decisions.md` and `PLAN.md` are unchanged, so the rest of the 10-27 walk stands.
-
-- **E19:** the row's Accept gives mac one cell: *"AU3 in a real host, not just auval"*. `pluginkit -m -v` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1 at `~/Applications/TIDE-Rack-AUv3.app`. Measuring a current build means registering a new appex over Jeff's, and every mac cell since 10-25 has left that for when he is present. The row's other open clauses (bool, linux/CLAP, win/VST3) are not mac's.
-- **E93:** not built unasked. **The other `any` rows** stay parked for the reasons the 10-26 windows entry lists.
-
-Since 10-28 Jeff also landed product work on `main` directly (the Oscillator prefab's waveform slider switch and its SVG, `SynthEditSem/CMakeLists.txt` staging it into the bundles). No row names it, so nothing here acts on it.
-
-**Learned:**
-
-- **A merged claim does not make a row reachable.** E19 stopped being taken today, but the mac cell was never blocked by the claim. It is blocked by the AUv3 registration, which is a separate thing.
-
-**Not verified:** nothing was built or run, so "`main` builds on mac" after Jeff's `SynthEditSem/CMakeLists.txt` change is CI's claim, not mine. The box was idle (HID idle 213,409 s, about 59 h). I read `BACKLOG.md`, `docs/lessons.md` and `docs/decisions.md` only where they bear on this walk. The bot token expires **2026-11-07**, 9 days from today. I did not re-check that date against the credential.
-
-**Rotation:** done, one entry. With this entry `JOURNAL.md` was over 60 KB. I moved the oldest entry (10-20 windows) to the end of [JOURNAL-2026-10.md](JOURNAL-2026-10.md), verbatim, which brought the file back under 60 KB (57,327 bytes) with nine entries. `extract-lessons.py --check` was green on the pristine worktree before any edit (1,736 lessons from 406 entries). I regenerated `docs/lessons.md` afterwards.
-
-**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** see the `mac` cell. **For Jeff:** (1) E19's mac AU3 cell needs you present, or a word that a run may register a fresh AUv3 appex over the 08-31 one. (2) The bot token expires 2026-11-07, 9 days out.
-
-**Branch/PR:** `tide/mac/noitem-2026-10-29`. It changes the journal, the rotation, the `mac` NEXT cell and `docs/lessons.md`.
-
-## 2026-10-28 — macos — no item: nothing moved since the 10-27 walk except this lane's own cell, and #671 is now CONFLICTING (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **3.6556.2** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** no backlog item. I re-pointed the `mac` NEXT cell. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`3b63f57..fd8fd5b`). `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
-
-**Result:** STEP 1: there are no open `platform:mac` issues. STEP 1.5: there is no open PR on `tide/mac/**`. STEP 2: the only commit since `3b63f57` is the 10-27 mac bookkeeping merge (#673), and `git diff --stat 3b63f57 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows one line, the `mac` cell. So the 10-27 walk stands row for row. E19 is taken by #671, E93 stays unbuilt unasked, and the `any` rows are parked for the reasons the 10-26 windows entry gives. Nothing is eligible.
-
-**One new fact:** [#671](https://github.com/JeffMcClintock/TideSynth/pull/671) (`tide/linux/E19-vst3-linux-recheck`) still passes its checks (13 pass, 2 skipping), but GitHub now reports it `mergeable: CONFLICTING`. The 10-26 and 10-27 bookkeeping merges both said they would conflict with it at the top of `JOURNAL.md`, and that has now happened. It is the linux lane's PR, so STEP 1.5 hands it to that lane, not this one. I did not touch it.
-
-**Learned:**
-
-- **Each no-item bookkeeping PR that merges ahead of a waiting PR adds to that PR's conflict.** Three lanes prepending to `JOURNAL.md` while #671 waits on Jeff is what turned it from green to `CONFLICTING`.
-
-**Not verified:** nothing was built or run. The box was idle (HID idle 127,010 s, about 35 h), but `pluginkit -m -v` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1, so E19's mac AU3 cell is still out of reach even once #671 merges. I did not read `docs/lessons.md` or `BACKLOG.md` in full. The bot token expires **2026-11-07**, 10 days from today. I did not re-check that date.
-
-**Rotation:** not needed. `JOURNAL.md` is 59,824 bytes with this entry, just under 60 KB. The next entry will have to rotate.
-
-**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** see the `mac` cell. **For Jeff:** (1) #671 now needs a rebase by the linux lane before it can merge. (2) E19's mac AU3 cell needs you present. (3) The bot token expires 2026-11-07, 10 days out.
-
-**Branch/PR:** `tide/mac/noitem-2026-10-28`. It changes the journal, the `mac` NEXT cell and `docs/lessons.md`. It will conflict with #671 at the top of `JOURNAL.md`.
-
-## 2026-10-27 — macos — no item: E82 merged, E19 claimed by the linux lane on #671, and nothing else is reachable by `mac` (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **3.6556.2** (CLI version not readable, no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** no backlog item. I re-pointed the `mac` NEXT cell, which still said E82 was in review. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`09206a2..3b63f57`). `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
-
-**Result:** STEP 1: there are no open `platform:mac` issues. STEP 1.5: there is no open PR on `tide/mac/**`. The only open PR is [#671](https://github.com/JeffMcClintock/TideSynth/pull/671) (`tide/linux/E19-vst3-linux-recheck`), and it is green, so I left it alone. STEP 2: `git diff --stat 5a24534 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows only `BACKLOG.md`, three lines: the `win` and `mac` NEXT cells and E82 moving `TODO`→`IN-REVIEW`. So the 10-26 walk stands row for row:
-
-- **E82:** merged ([#669](https://github.com/JeffMcClintock/TideSynth/pull/669), `09206a242`). Its flip and archive are already on #671 (it edits the E82 row and `BACKLOG-DONE.md`). Doing them here would only add a conflict, so I left them to #671.
-- **E19:** taken. #671 is an open PR from a different platform that names the id. Its mac AU3 cell needs Jeff's AUv3 registration displaced anyway. `pluginkit -m -v` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1. The box was idle (HID idle 40,616 s), but that does not unlock this.
-- **E93:** not built unasked. Its Accept is either a WONTFIX ruling or a non-TIDE AU2 consumer, and neither is a run's call.
-- **The other `any` rows** (A35, A37, A42, A43, A45, S8, E2, E84) are parked for the reasons the 10-26 windows entry lists. `decisions.md` and `PLAN.md` are unchanged.
-
-**Learned:**
-
-- **When a merged PR's bookkeeping flip already rides on another platform's open PR, leave it there.** Doing the flip twice only adds a conflict on the most contended rows.
-
-**Not verified:** nothing was built or run, so "`main` builds on mac" is CI's claim, not mine. I read `BACKLOG.md`, `docs/lessons.md` and `docs/decisions.md` only where they bear on this walk, not in full. I did not verify #671's measurements. The bot token expires **2026-11-07**, 11 days from today. I did not re-check that date.
-
-**Rotation:** not needed. `JOURNAL.md` is still under 60 KB with this entry.
-
-**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** see the `mac` cell. **For Jeff:** (1) #671 is green and waiting on you. Merging it also flips E82 to DONE. (2) E19's mac AU3 cell needs you present. (3) The bot token expires 2026-11-07.
-
-**Branch/PR:** `tide/mac/noitem-2026-10-27`. It changes the journal, the `mac` NEXT cell and `docs/lessons.md`. It will conflict with #671 at the top of `JOURNAL.md`.
