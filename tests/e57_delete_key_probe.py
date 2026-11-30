@@ -19,6 +19,13 @@ left the key dead:
      Windows VK codes. ESC and Apple-delete worked BY LUCK -- 0x1B and 0x7F/0x08
      collide with their VK values -- so a two-thirds fix looked total.
 
+     Defect C was fixed the other way round on 2026-11-24: the private-use
+     values ARE the shared vocabulary now (`gmpi::api::keys`), macOS passes keys
+     straight through, and each other backend translates into them. Checks C and
+     B2 were re-pointed on 2026-11-30 to assert that contract instead of the old
+     VK table -- they had begun failing every PR on a tree that made defect C
+     impossible. The property each one guards is unchanged.
+
 WHY IT IS NOT A GREP, AND WHY THAT MATTERS MORE THAN THE CHECKS.
 
 The costliest hour of E57 went to a patch anchored inside `#if !USE_BACKING_BUFFER`.
@@ -242,36 +249,60 @@ def check_mac_backend(rep, root):
     if not check_depth(rep, src, kd, base, 'A2 -keyDown:', '-keyDown:'):
         return
 
-    # C -- the AppKit function-key translation.
-    kd_start, kd_end = src.brace_block(kd)
-    wanted = {
-        'NSUpArrowFunctionKey': '0x26',
-        'NSDownArrowFunctionKey': '0x28',
-        'NSLeftArrowFunctionKey': '0x25',
-        'NSRightArrowFunctionKey': '0x27',
-        'NSDeleteFunctionKey': '0x2E',
-    }
-    missing, miscoded = [], []
-    for key, vk in wanted.items():
-        hit = src.find(rf'case\s+{key}\s*:', kd_start, kd_end + 1)
-        if hit is None:
-            missing.append(key)
-            continue
-        if not re.search(rf'=\s*{vk}\b', src.lines[hit], re.IGNORECASE):
-            miscoded.append(f"{key} -> expected {vk}, line reads: {src.lines[hit].strip()}")
-    if missing or miscoded:
-        detail = []
-        if missing:
-            detail.append("not mapped: " + ", ".join(missing))
-        if miscoded:
-            detail.extend(miscoded)
-        detail.append("AppKit sends these as private-use values (0xF700..); unmapped "
-                      "they never match the VK codes ViewBase::onKey switches on "
-                      "(E57 defect C).")
-        rep.add(False, 'C  AppKit function-key translation', " | ".join(detail))
+    # C -- arrows and delete arrive as values ViewBase can match.
+    #
+    # RE-POINTED 2026-11-30. This used to require a translation table inside
+    # -keyDown: mapping NSUpArrowFunctionKey -> 0x26 and friends to Windows VK
+    # codes. gmpi_ui inverted that on 2026-11-24 (`Arrows and Delete read as
+    # gmpi::api::keys`, SynthEditLib 0fdae7e): the shared vocabulary IS AppKit's
+    # private-use range now, so macOS needs no table at all and every OTHER
+    # backend translates into it. Requiring the old table failed this check on
+    # a tree that had made defect C structurally impossible -- and the old VK
+    # codes it demanded collided with typed characters ('.', '%', '(' ...),
+    # which is why the inversion happened.
+    #
+    # So the property is unchanged and the assertion moved to where it now
+    # lives: the constants exist, and each non-mac backend maps its own
+    # platform key onto them.
+    const_path = root / 'helpers' / 'NativeUi.h'
+    if not const_path.is_file():
+        rep.add(False, 'C1 gmpi key constants', f"missing: {const_path}")
     else:
-        rep.add(True, 'C  AppKit function-key translation',
-                f"{path.name}:{kd + 1} all 5 keys map to their VK codes")
+        consts = Source(const_path)
+        wanted = {'Up': '0xF700', 'Down': '0xF701', 'Left': '0xF702',
+                  'Right': '0xF703', 'Delete': '0xF728'}
+        bad = []
+        for name, value in wanted.items():
+            hit = consts.find(rf'\b{name}\s*=\s*0x[0-9A-Fa-f]+')
+            if hit is None:
+                bad.append(f"{name} undefined")
+            elif not re.search(rf'{name}\s*=\s*{value}\b', consts.lines[hit], re.IGNORECASE):
+                bad.append(f"{name} is not {value}: {consts.lines[hit].strip()}")
+        if bad:
+            rep.add(False, 'C1 gmpi key constants', "; ".join(bad)
+                    + ". These are AppKit's own private-use values, which is what lets "
+                      "macOS pass a key straight through; changing one silently breaks "
+                      "the mac path (E57 defect C).")
+        else:
+            rep.add(True, 'C1 gmpi key constants',
+                    f"{const_path.name} Up/Down/Left/Right/Delete = 0xF700..0xF728")
+
+    for backend, keymap in (('DrawingFrameWin.h', 'VK_DELETE'),
+                            ('LinuxKeys.h', '0xffff')):
+        bpath = root / 'backends' / backend
+        if not bpath.is_file():
+            rep.add(False, f'C2 {backend} delete mapping', f"missing: {bpath}")
+            continue
+        bsrc = Source(bpath)
+        hit = bsrc.find(rf'{re.escape(keymap)}.*keys::Delete')
+        if hit is None:
+            rep.add(False, f'C2 {backend} delete mapping',
+                    f"{keymap} does not map to gmpi::api::keys::Delete. Unmapped, this "
+                    "platform's delete key never matches what ViewBase::onKey switches "
+                    "on (E57 defect C, on that platform).")
+        else:
+            rep.add(True, f'C2 {backend} delete mapping',
+                    f"{bpath.name}:{hit + 1} {keymap} -> keys::Delete")
 
 
 def check_shared_view(rep, root):
@@ -299,7 +330,9 @@ def check_shared_view(rep, root):
 
     # Walk back from the call over the run of case labels that fall into it.
     labels, i = set(), call - 1
-    case_rx = re.compile(r'case\s+(0x[0-9A-Fa-f]+)\s*:')
+    # Symbolic labels count too: since 2026-11-24 the delete key arrives as
+    # gmpi::api::keys::Delete rather than a numeric VK code.
+    case_rx = re.compile(r'case\s+([A-Za-z_][A-Za-z0-9_:]*|0x[0-9A-Fa-f]+)\s*:')
     while i > fn_start:
         line = src.lines[i].strip()
         if not line:
@@ -315,9 +348,15 @@ def check_shared_view(rep, root):
         labels.add(m.group(1).lower())
         i -= 1
 
-    required = {'0x08': 'backspace, the macOS "delete" key',
-                '0x2e': 'VK_DELETE, from the mac backend\'s NSDeleteFunctionKey mapping',
-                '0x7f': 'forward delete, and what SynthEdit\'s HostedView sends'}
+    # RE-POINTED 2026-11-30, same cause as check C. `0x2e` used to be required
+    # here because the mac backend translated NSDeleteFunctionKey into it; every
+    # backend now translates its own platform key into gmpi::api::keys::Delete
+    # instead (Windows VK_DELETE, Linux 0xffff, SE16's WinUI HostedView 0x2E),
+    # so a bare 0x2e reaching ViewBase is no longer a thing any producer sends
+    # and requiring it failed a tree that was strictly more correct.
+    required = {'0x08': 'backspace',
+                '0x7f': 'ASCII DEL, which is what the macOS delete key sends',
+                'gmpi::api::keys::delete': 'every backend\'s translated delete key'}
     missing = {k: v for k, v in required.items() if k not in labels}
     if missing:
         rep.add(False, 'B2 delete key codes',
@@ -328,7 +367,7 @@ def check_shared_view(rep, root):
                   "keyboard or a platform.")
     else:
         rep.add(True, 'B2 delete key codes',
-                f"{path.name}:{call + 1} 0x08, 0x2E and 0x7F all reach DeleteSelection")
+                f"{path.name}:{call + 1} 0x08, 0x7F and keys::Delete all reach DeleteSelection")
 
 
 def check_presenter(rep, root):
