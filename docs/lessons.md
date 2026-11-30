@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **530 KB** across **411** entries, so copying them
+Learned sections are **531 KB** across **411** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **173 KB / 1757 lessons — 3.1x smaller**, and represents
+A8. This is **174 KB / 1761 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -41,6 +41,10 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 
 **windows — E19: the win/GMPI venue exists after all (it is SynthEdit), the cell fails in it, and the installed module nearly got the blame (scheduled run)**
 
+- A failing shared guard is a claim about two repos, and one of them may have moved on purpose.
+- A case-sensitive grep manufactures regressions.
+- Re-point a stale guard, never relax it, and prove the difference with its own must-fail control.
+- Prepending to a file whose header contains a TEMPLATE needs an anchor inside your own entry.
 - A `.gmpi` measured on this box is Jeff's installed one unless you prove otherwise.
 - An id-preserving byte patch is a legitimate way to break a registration tie.
 - `-factorysemsfolder` + `-rescan` does not touch the developer's SynthEdit.

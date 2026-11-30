@@ -88,23 +88,7 @@ Template:
 
 **Did:** what actually changed.
 **Result:** built / tested / failed, with the real output.
-### STEP 1.5 came back after the push: two red checks, and only one of them was nothing
-
-My own push turned #680 red, which is the one thing this run had to look at before stopping. Neither failure was the push, and they needed opposite responses.
-
-**`linux` -- `curl: (22) The requested URL returned error: 403`** on `SynthEdit-linux-x64.tar.gz`, 5 s in. The same transient the 11-16 cell recorded on #679, and the scheduled `verify` on `main` had downloaded the same file successfully 4 h 30 m earlier. Re-run, green. Nothing to fix, and the 11-16 cell's instruction -- *check that before touching a red check here* -- is what kept me from reading it as mine.
-
-**`e57-delete-key` -- 2 of 7 checks, and this one WAS stale rather than transient.** The guard reads the sibling repos at their own `main`, and **gmpi_ui inverted defect C's fix on 2026-11-24** (`Arrows and Delete read as gmpi::api::keys`; SynthEditLib `0fdae7e` the same day): the private-use values AppKit reports **are** the shared vocabulary now (`gmpi::api::keys::Delete = 0xF728`), so macOS passes a key straight through and every other backend translates **into** that range -- `DrawingFrameWin.h:723` `VK_DELETE`, `LinuxKeys.h:20` `0xffff`, and SE16's WinUI `HostedView.cpp:34` `0x2E`. The guard still demanded the OLD direction: a `NSDeleteFunctionKey -> 0x2E` table inside `-keyDown:`, and a literal `0x2e` case in `ViewBase::onKey`. It therefore failed on a tree that had made defect C **structurally impossible** -- and the VK codes it was demanding are exactly what the inversion removed, because they collided with typed characters.
-
-**I nearly recorded a regression that was not there.** My first grep of `ViewBase.cpp` was case-sensitive (`0x7f`) and the file reads `0x7F`, so it looked as though the macOS delete key (ASCII DEL, which is what that key sends) had lost its binding — a real defect in GATED code, and I was one step from filing it. The actual upstream block binds **all three** live producers: `case 0x08: case 0x7F: case gmpi::api::keys::Delete:`. Nothing is broken; the guard was asserting an architecture that moved.
-
-So checks C and B2 are **re-pointed rather than relaxed**, each at the place its property now lives: C1 asserts the five key constants are AppKit's own private-use values, C2 asserts each non-mac backend maps its platform delete key onto `keys::Delete`, and B2 now accepts symbolic case labels and requires the three producers that actually exist. **9 of 9 against pristine `origin/main` of both repos, and the must-fail control still fails:** delete `case 0x7F:` and `case gmpi::api::keys::Delete:` from a copy of `ViewBase.cpp` and B2 goes red, rc=1. A guard edited to stop complaining would have passed that control too, which is why it is run.
-
-**Learned:**
-
-- **A failing shared guard is a claim about two repos, and one of them may have moved on purpose.** `e57-delete-key` reads gmpi_ui and SynthEditLib at their own `main`, so a deliberate upstream inversion fails it on a tree that is strictly more correct. Read the upstream change before touching either side.
-- **Case-sensitive greps manufacture regressions.** `0x7f` against a file that reads `0x7F` cost me a near-miss filing of a defect in GATED code. Grep `-i` when the question is "is this constant still bound".
-- **Re-point a stale guard, never relax it, and prove the difference with the control.** The must-fail arm is what separates the two, and it takes one doctored copy. anything the next run would otherwise rediscover the hard way.
+**Learned:** anything the next run would otherwise rediscover the hard way.
 **Next:** what should happen next, and why.
 **Branch/PR:** link.
 ```
@@ -150,7 +134,24 @@ For the first forty minutes this run "found" that **TIDE cannot resolve its bund
 
 What exposed it was the override plugin cache: `Plugin-Cache-16-CL-override-<hash>.xml` records `file="…"` per registration, and it named Program Files. The probe's arm 2 now asserts that attribute, and arm 2 stages a copy whose registration id is byte-patched to `TIDE Synth: PROBERack` — same byte length, so no relink — which is the only way to get a staged `.gmpi` loaded alongside an installed one here. With my own binary answering, every resource resolved and the phantom disappeared.
 
+### STEP 1.5 came back after the push: two red checks, and only one of them was nothing
+
+My own push turned #680 red, which is the one thing this run had to settle before stopping. Neither failure was the push, and they needed opposite responses.
+
+**`linux` — `curl: (22) The requested URL returned error: 403`** on `SynthEdit-linux-x64.tar.gz`, 5 s in. The same transient the 11-16 cell recorded on #679, and the scheduled `verify` on `main` had downloaded that same file successfully 4 h 30 m earlier. Nothing to fix; the 11-16 cell's instruction — *check that before touching a red check here* — is what kept me from reading it as mine.
+
+**`e57-delete-key` — 2 of 7 checks, and this one WAS stale rather than transient.** The guard reads the sibling repos at their own `main`, and **gmpi_ui inverted defect C's fix on 2026-11-24** (`Arrows and Delete read as gmpi::api::keys`; SynthEditLib `0fdae7e` the same day): the private-use values AppKit reports **are** the shared vocabulary now (`gmpi::api::keys::Delete = 0xF728`), so macOS passes a key straight through and every other backend translates **into** that range — `DrawingFrameWin.h:723` `VK_DELETE`, `LinuxKeys.h:20` `0xffff`, and SE16's WinUI `HostedView.cpp:34` `0x2E`. The guard still demanded the OLD direction: an `NSDeleteFunctionKey -> 0x2E` table inside `-keyDown:`, and a literal `0x2e` case in `ViewBase::onKey`. So it failed on a tree that had made defect C **structurally impossible** — and the VK codes it was demanding are exactly what the inversion removed, because they collided with typed characters.
+
+**I nearly recorded a regression that was not there.** My first grep of `ViewBase.cpp` was case-sensitive (`0x7f`) and the file reads `0x7F`, so it looked as though the macOS delete key — ASCII DEL, which is what that key sends — had lost its binding: a real defect, in GATED code, and I was one step from filing it. The actual upstream block binds **all three** live producers, `case 0x08: case 0x7F: case gmpi::api::keys::Delete:`. Nothing is broken; the guard was asserting an architecture that had moved.
+
+So checks C and B2 are **re-pointed rather than relaxed**, each at the place its property now lives: C1 asserts the five key constants are AppKit's own private-use values, C2 asserts each non-mac backend maps its platform delete key onto `keys::Delete`, and B2 accepts symbolic case labels and requires the three producers that actually exist. **9 of 9 against pristine `origin/main` of both repos, and the must-fail control still fails:** remove `case 0x7F:` and `case gmpi::api::keys::Delete:` from a copy of `ViewBase.cpp` and B2 goes red, rc=1. A guard edited merely to stop complaining would have passed that control too, which is the whole reason it is run.
+
 **Learned:**
+
+- **A failing shared guard is a claim about two repos, and one of them may have moved on purpose.** `e57-delete-key` reads gmpi_ui and SynthEditLib at their own `main`, so a deliberate upstream inversion fails it on a tree that is strictly more correct. Read the upstream change before touching either side.
+- **A case-sensitive grep manufactures regressions.** `0x7f` against a file that reads `0x7F` nearly cost a filed defect in GATED code. Grep `-i` when the question is *is this constant still bound*.
+- **Re-point a stale guard, never relax it, and prove the difference with its own must-fail control.** That arm is what separates the two, and it costs one doctored copy.
+- **Prepending to a file whose header contains a TEMPLATE needs an anchor inside your own entry.** Both of the paragraphs above first landed in `JOURNAL.md`'s template block, because `**Learned:**` appears there before it appears in any entry — the tell was `extract-lessons.py` reporting the same count after three new bullets, since it ignores everything above the first dated entry (A36). Anchor on the entry heading, then search forward.
 
 - **A `.gmpi` measured on this box is Jeff's installed one unless you prove otherwise.** This is the VST3 cell's `fx_ident` lesson in a venue with no host API to ask — and the plugin cache's `file=` attribute is the answer, one grep.
 - **An id-preserving byte patch is a legitimate way to break a registration tie.** `TIDE Synth: TIDE Rack` → `TIDE Synth: PROBERack` is equal-length, so the binary needs no rebuild and nothing but the registration changes; `createInstance` ignores `uniqueId` anyway.
