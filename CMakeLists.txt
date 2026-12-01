@@ -94,27 +94,38 @@ set(CPM_HASH_SUM "11c3fa5f1ba14f15d31c2fb63dbc8628ee133d81c8d764caad9a8db9e0bacb
 # *packages* (the VST3 SDK etc.) are still shared via CPM_SOURCE_CACHE.
 set(CPM_DOWNLOAD_LOCATION "${CMAKE_BINARY_DIR}/cmake/CPM_${CPM_DOWNLOAD_VERSION}.cmake")
 
-# Download CPM.cmake with hash verification + retries. EXPECTED_HASH makes this
-# self-healing: file(DOWNLOAD) skips the fetch when the cached file already
-# matches, re-downloads when it is missing/empty/corrupt (e.g. a prior run wrote
-# a truncated file or an HTTP 403/429 error page), and reports a bad fetch via
-# STATUS. Without it a silently-failed download leaves CPMAddPackage undefined,
-# and configure dies further down with "Unknown CMake command CPMAddPackage".
+# Download CPM.cmake with hash verification + retries. No EXPECTED_HASH: with it a
+# failed fetch is a CMake error, which fails the configure even when a retry succeeds.
+if(EXISTS "${CPM_DOWNLOAD_LOCATION}")
+  file(SHA256 "${CPM_DOWNLOAD_LOCATION}" _cpm_dl_hash)
+  if(NOT _cpm_dl_hash STREQUAL CPM_HASH_SUM)
+    file(REMOVE "${CPM_DOWNLOAD_LOCATION}") # truncated, or an HTTP error page
+  endif()
+endif()
+
 set(_cpm_download_ok FALSE)
 foreach(_cpm_attempt RANGE 1 3)
-  file(DOWNLOAD
-    "https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_DOWNLOAD_VERSION}/CPM.cmake"
-    "${CPM_DOWNLOAD_LOCATION}"
-    EXPECTED_HASH SHA256=${CPM_HASH_SUM}
-    TLS_VERIFY ON
-    STATUS _cpm_dl_status
-  )
-  list(GET _cpm_dl_status 0 _cpm_dl_code)
-  if(_cpm_dl_code EQUAL 0)
-    set(_cpm_download_ok TRUE)
-    break()
+  set(_cpm_dl_msg "")
+  if(NOT EXISTS "${CPM_DOWNLOAD_LOCATION}")
+    file(DOWNLOAD
+      "https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_DOWNLOAD_VERSION}/CPM.cmake"
+      "${CPM_DOWNLOAD_LOCATION}"
+      TLS_VERIFY ON
+      STATUS _cpm_dl_status
+    )
+    list(GET _cpm_dl_status 0 _cpm_dl_code)
+    if(NOT _cpm_dl_code EQUAL 0)
+      list(GET _cpm_dl_status 1 _cpm_dl_msg)
+    endif()
   endif()
-  list(GET _cpm_dl_status 1 _cpm_dl_msg)
+  if(_cpm_dl_msg STREQUAL "")
+    file(SHA256 "${CPM_DOWNLOAD_LOCATION}" _cpm_dl_hash)
+    if(_cpm_dl_hash STREQUAL CPM_HASH_SUM)
+      set(_cpm_download_ok TRUE)
+      break()
+    endif()
+    set(_cpm_dl_msg "SHA256 mismatch")
+  endif()
   message(WARNING "CPM.cmake download attempt ${_cpm_attempt}/3 failed: ${_cpm_dl_msg}")
   file(REMOVE "${CPM_DOWNLOAD_LOCATION}") # don't poison the next run with a partial file
   if(_cpm_attempt LESS 3)
