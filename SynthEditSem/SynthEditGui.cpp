@@ -23,7 +23,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "notify.h" // Notifiable — required transitively by ModuleBrowser.h
 #include "Notify_msg.h" // OM_DRAG_NEW_MODULE, OM_SHOW_PROPERTIES
 #include "ModuleBrowser.h"
-#include "PropertiesBrowser.h"
+#include "PropertiesBrowserView.h"
 #include "it_doc_ob.h" // E36 — walking the rack's top-level modules
 #include "CUG.h"       // E36 — getViewObRect / Handle on each of them
 #include "SynthEditDocBase.h" // V7 — uniqueIdDatabase, to turn the hit-tested
@@ -57,7 +57,7 @@ void tideShowCrossCursor(bool show);
 // PaneHostWrapper — translates IDialogHost rect args from form-local-from-zero
 // to plugin-local before forwarding to the outer host.
 //
-// Why: the side panes use origin-rooted arrange (so PropertiesBrowser's inner
+// Why: the side panes use origin-rooted arrange (so PropertiesBrowserView's inner
 // ScrollPortal doesn't double-translate; see comment in arrange()). That means
 // the form thinks it lives at form-local (0,0)-(W,H). When a child (e.g. the
 // Response Curve dropdown, or a click-to-edit text field) asks the host for a
@@ -274,7 +274,7 @@ using namespace gmpi::editor;
 //
 // Selection -> Properties: the editor's existing ObjectSelected path
 // already fires OM_SHOW_PROPERTIES through the app's notification chain,
-// and PropertiesBrowser::viewModel observes that — so clicking a module
+// and PropertiesBrowserView::viewModel observes that — so clicking a module
 // in the editor pane updates the right pane automatically.
 //
 // Drag-from-browser: clicking a module in the browser fires
@@ -361,7 +361,7 @@ class SynthEditGui final : public PluginEditor, public Notifiable, public gmpi::
 	gmpi::shared_ptr<PaneHostWrapper> propertiesHostWrapper;
 
 	gmpi::shared_ptr<ModuleBrowser>            moduleBrowser;
-	gmpi::shared_ptr<PropertiesBrowser>        propertiesBrowser;
+	gmpi::shared_ptr<PropertiesBrowserView>        propertiesBrowser;
 
 	// U3 — the breadcrumb bar is gone (C7c: "a bit redundant in a product where
 	// you seldom dig deeper than 1 level in"). What it uniquely provided —
@@ -491,7 +491,7 @@ class SynthEditGui final : public PluginEditor, public Notifiable, public gmpi::
 
 	// NOTE: side panes use origin-rooted arrange + a render-time translate.
 	// We tried "strip-rooted everywhere" to make form-local == plugin-local
-	// (which would simplify popup positioning), but PropertiesBrowser::Body
+	// (which would simplify popup positioning), but PropertiesBrowserView::Body
 	// uses a ScrollPortal, and the Portal applies translate(bounds.left, …)
 	// to its children — meaning Body's strip-rooted Grid coords get
 	// double-translated by the Portal. Net effect: pane renders blank.
@@ -509,7 +509,7 @@ class SynthEditGui final : public PluginEditor, public Notifiable, public gmpi::
 	}
 
 	// Forwards a render call to a Form-based pane (ModuleBrowser /
-	// PropertiesBrowser), translating the device context so the pane draws
+	// PropertiesBrowserView), translating the device context so the pane draws
 	// at its strip's top-left rather than bitmap (0,0). Side panes use
 	// origin-rooted arrange (see comment above) so without this translate
 	// they'd land at plugin-local (0,0). Editor pane is special-cased:
@@ -923,11 +923,11 @@ public:
 		else if (lHint == OM_SHOW_PROPERTIES)
 		{
 			// (lHint and pHint not used here; the relevant viewModel observer
-			// inside PropertiesBrowser already updates currentModule.)
+			// inside PropertiesBrowserView already updates currentModule.)
 			(void)pHint;
-			// PropertiesBrowser::OnModelWillChange already calls Form::redraw()
+			// PropertiesBrowserView::OnModelWillChange already calls Form::redraw()
 			// which invokes host->invalidateRect(nullptr) — but that's the
-			// host PropertiesBrowser was setHost'd with, which may not be the
+			// host PropertiesBrowserView was setHost'd with, which may not be the
 			// outer plugin host's drawing surface (depending on how the parent
 			// wires its hosts). Belt-and-suspenders: invalidate from our own
 			// PluginEditor::drawingHost, which is unambiguously the outer host.

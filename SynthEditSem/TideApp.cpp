@@ -28,7 +28,7 @@
 #include "SkinMgr.h"
 #include "notify.h" // Notifiable / Notifier — required transitively by ModuleBrowser.h
 #include "ModuleBrowser.h"
-#include "PropertiesBrowser.h"
+#include "PropertiesBrowserView.h"
 #include "TideStagedXmls.h"          // generated from _tide_xmls
 #include <cstdarg>                   // tideDiag's varargs -- BACKLOG M6
 #if defined(__APPLE__)
@@ -806,9 +806,9 @@ ModuleBrowser* TideApp::OpenModuleBrowser(gmpi::api::IUnknown* host)
 	return mb;  // refcount = 1; caller (SynthEditGui) takes ownership
 }
 
-PropertiesBrowser* TideApp::OpenPropertiesBrowser(gmpi::api::IUnknown* host)
+PropertiesBrowserView* TideApp::OpenPropertiesBrowser(gmpi::api::IUnknown* host)
 {
-	auto* pb = new PropertiesBrowser(this);
+	auto* pb = new PropertiesBrowserView(this);
 	if (host)
 		pb->setHost(host);
 	pb->Init();

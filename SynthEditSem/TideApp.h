@@ -4,7 +4,7 @@
 #include "TideAppWrapper.h"
 
 // Inherits CSynthEditAppBase rather than the lighter ApplicationBase so that
-// the editor-side helpers — ModuleBrowser, PropertiesBrowser,
+// the editor-side helpers — ModuleBrowser, PropertiesBrowserView,
 // MfcDocPresenter, the OM_SHOW_PROPERTIES notification chain — see the same
 // app type they get inside the full SynthEdit GUI. This pulls in the
 // interThreadQueUser plumbing too; we don't drive any of it from TIDE, but
@@ -97,7 +97,7 @@ public:
 	void OnCloseView(SE2::TopView*) override;
 	void CloseAllViews() override;
 	ModuleBrowser*     OpenModuleBrowser    (gmpi::api::IUnknown* host) override;
-	PropertiesBrowser* OpenPropertiesBrowser(gmpi::api::IUnknown* host) override;
+	PropertiesBrowserView* OpenPropertiesBrowser(gmpi::api::IUnknown* host) override;
 
 	// ApplicationBase — only override what differs from defaults
 	ModuleDragAndDropManager* getModuleDragAndDropManager() override { return &moduleDragAndDrop; }

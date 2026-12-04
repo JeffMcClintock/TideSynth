@@ -9,7 +9,7 @@ namespace SE2
 	class TopView;
 }
 class ModuleBrowser;
-class PropertiesBrowser;
+class PropertiesBrowserView;
 class Notifiable;
 namespace gmpi { namespace api { struct IUnknown; } }
 
@@ -105,7 +105,7 @@ struct ISeApp
 	// app's OM_SHOW_PROPERTIES notification chain; selecting a module in
 	// the editor pane updates it automatically.
 	virtual ModuleBrowser*     OpenModuleBrowser    (gmpi::api::IUnknown* host) = 0;
-	virtual PropertiesBrowser* OpenPropertiesBrowser(gmpi::api::IUnknown* host) = 0;
+	virtual PropertiesBrowserView* OpenPropertiesBrowser(gmpi::api::IUnknown* host) = 0;
 
 	// Notifier passthrough — lets the plugin editor observe app-level
 	// events (OM_DRAG_NEW_MODULE in particular: when the user clicks a
