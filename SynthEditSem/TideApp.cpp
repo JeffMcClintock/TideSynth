@@ -1105,7 +1105,7 @@ void TideApp::seedPrefabsFromBundle()
 		// Not fatal: a build with no prefabs staged is a working plugin with an
 		// empty Prefabs group, and saying so beats an assert in a DAW. S13's
 		// ruling -- an absent data file is not an assert -- applies here too.
-		tideDiag("TIDE: no Prefabs folder in bundle resources - the rack module browser will be empty\n");
+		tideDiag("TIDE: no Prefabs folder in bundle resources (%ls) - the rack module browser will be empty\n", resourceFolder.c_str());
 		return;
 	}
 
@@ -1204,7 +1204,7 @@ bool TideApp::loadDefaultDocument()
 	std::error_code ec;
 	if (!se_fs::is_regular_file(file, ec))
 	{
-		tideDiag("TIDE: no DefaultRack.synthedit in bundle resources - starting with an empty rack\n");
+		tideDiag("TIDE: no DefaultRack.synthedit in bundle resources (%ls) - starting with an empty rack\n", resourceFolder.c_str());
 		return false;
 	}
 
