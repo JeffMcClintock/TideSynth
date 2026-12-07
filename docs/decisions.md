@@ -42,9 +42,10 @@ days after it shipped. Both entries that stood here before 2026-09-08 closed on
 [#492](https://github.com/JeffMcClintock/TideSynth/pull/492)) and V7's
 context-menu question (ruled in session, in the table below).
 
-**Four entries stand here. The FIRST TWO are BACKLOG [A35](../BACKLOG.md)'s two
-halves**; the third is [E72](../BACKLOG.md)'s, filed 2026-09-15, and the fourth is
-[A38](../BACKLOG.md)'s, filed 2026-09-18 ([E81](../BACKLOG.md)'s was answered
+**Five entries stand here. The FIRST TWO are BACKLOG [A35](../BACKLOG.md)'s two
+halves**; the third is [E72](../BACKLOG.md)'s, filed 2026-09-15, the fourth is
+[A38](../BACKLOG.md)'s, filed 2026-09-18, and the fifth is E19's `win/GMPI`
+blocker, filed 2026-12-08 ([E81](../BACKLOG.md)'s was answered
 2026-10-09 -- see Decisions). A35 is one row rather than two because it declined to split itself
 before Jeff had read either half; it is two `PROPOSED:` entries because A35's own
 words are *"both halves need answering, and they are separate"*. **A35's two park no
@@ -277,6 +278,105 @@ entry does not re-estimate.
 shared instruction three boxes read fresh on every run. A38's row says so itself
 and left the row `TODO` rather than `NEEDS-JEFF` only so the measurement could
 land immediately. The measurement has landed; the shape is Jeff's.
+
+**The fifth entry is this run's, filed 2026-12-08 (windows, scheduled run)**, out
+of E19's `win/GMPI` cell. That cell was recorded on 2026-11-30 as blocked by a
+GATED behaviour change with no TIDE-side alternative — `E96`, filed on
+[#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and so not yet on
+`main`. **Reading the code this run says it is neither of those things.** It is
+not a design fork, because **two implementations of the same interface method
+disagree and the one that works is already in this repository**; and there may
+be a TIDE-side half after all, because both hosts hand out the working route on
+request. It **parks nothing** — see its *May proceed meanwhile* line.
+
+**The four sites, each read this run from `origin/main` of the repo named, not
+inherited from the 2026-11-30 entry.** `gmpi::api::IControllerHost::setParameter`
+has two implementations:
+
+| implementation | what it does with the write |
+|---|---|
+| **editor side** — `ControllerHostHelper::setParameter`, `SynthEditLib/EditorLib/UG2.cpp:65` | resolves the handle, then `param->SetValue(RawView(data, size), fieldId, voice)` — **stops at the patch-manager parameter** |
+| **plugin side** — `GmpiControllerHost::setParameter`, `SynthEditLib/modules/se_sdk3_hosting/Controller.cpp:782` | `parameterSetter.getParameterHandle(parameterIndex, h)` then `return parameterSetter.setParameter(h, …)`, which at `Controller.cpp:801` is `patchManager->setParameterValue({data, size}, h, fieldId, voice)` — **the route that notifies subscribers and reaches the DSP** |
+
+The editor side has that second route sitting next to it, unused by its own
+`IControllerHost`: `ControllerParameterSetter::setParameter` at
+`SynthEditLib/EditorLib/UG2.cpp:84` is `get_patch_manager()->setParameterValue(…)`,
+the same call the plugin side delegates to. **So the fix is one sentence, which
+is STEP 5's own test for whether a GATED break may be touched at all** — and it
+is not a break, which is why it is here instead.
+
+**And both hosts expose the working route to the controller on request**, which
+is the part that may remove the need for any shared-code change: `UG2.h:91` and
+`se_sdk3_hosting/ControllerHost.h`'s `queryInterface` both answer
+`gmpi::api::IParameterSetter::guid` from an inner `ParameterSetter` member. A
+`<Controller/>` is therefore not confined to `IControllerHost::setParameter` the
+way the 2026-11-30 reading assumed.
+
+```
+PROPOSED: Should SynthEdit's EDITOR-side GMPI controller host carry a
+          controller's parameter write through to the DSP, as its own
+          PLUGIN-side host already does — or should TIDE ask for the working
+          route instead?
+  Options: (a) make the editor host delegate, exactly as the plugin host does:
+               in `ControllerHostHelper::setParameter` take the
+               `get_patch_manager()->setParameterValue(...)` route rather than
+               `param->SetValue(...)`. Three lines in GATED
+               `SynthEditLib/EditorLib/UG2.cpp`, byte-for-byte the shape of
+               `Controller.cpp:782-788`. Removes an asymmetry rather than
+               adding a case.
+           (b) fix it TIDE-side instead -- in
+               `SynthEditSem/SynthEditController.cpp` (ALLOWED), query the host
+               for `gmpi::api::IParameterSetter`, call `getParameterHandle` and
+               then that interface's `setParameter`. Touches no shared code,
+               but changes TIDE's parameter carriage in ALL FIVE formats to fix
+               the one that is broken, and leaves the editor host's divergence
+               in place for every other GMPI module SynthEdit hosts.
+           (c) both -- (b) now so TIDE plays in SynthEdit, (a) when the shared
+               behaviour is ruled.
+           (d) neither. SynthEdit's own GMPI host is not a venue TIDE ships in,
+               so record the limitation and drop the `win/GMPI` cell from E19's
+               Accept.
+  Recommended default: (a) -- it is the smaller change, it makes two
+           implementations of one interface agree instead of adding a second
+           route, and the behaviour it adopts is already what every wrapper
+           format does. (b) is the tempting one and is the riskier one: it
+           would alter the carriage in the four venues that already pass, on
+           the strength of a source reading nobody has yet run.
+  Default in effect meanwhile: (d) by inaction. TIDE makes no sound when
+           SynthEdit hosts it as a `.gmpi` -- a 60 s render is digital silence
+           against a -6.0 dBFS positive control -- and E19's `win/GMPI` cell
+           cannot be measured at all, because an unbuilt rack has nothing to
+           animate. Nothing else is affected: VST3, AU3, CLAP and STANDALONE
+           all carry parameter 4 through their wrapper.
+  May proceed meanwhile: everything. This question parks no row. It blocks one
+           CELL of E19 -- `win/GMPI` -- which is already recorded as
+           failing-with-cause, and E19's other cells are untouched. **Do not
+           read it as parking E19, E94 or `E95`.**
+  Decide-by: before any run spends a session on E19's `win/GMPI` cell. Until it
+           is answered that cell is unmeasurable, so the cost of leaving it
+           open is zero and the cost of a run not knowing that is one session.
+```
+
+**Why this is a ruling and not a repair.** `UG2.cpp` is in
+`SynthEditLib/EditorLib/`, which STEP 5 GATES, and **this is not a build
+break**, so the STEP 5 exception does not reach it. More to the point the file
+is shared: `ControllerHostHelper` serves **every** GMPI module SynthEdit hosts,
+not just TIDE, so *"should a hosted controller's parameter write reach the
+DSP"* is being answered for the commercial product at the same time. That the
+answer looks obvious from TIDE's side is not a reason for a scheduled run to
+make it — it is the reason the gate exists.
+
+**Unverified, stated plainly.** This run built nothing and ran nothing: the box
+was in use by the developer (`GetLastInputInfo` 1.3 s). What it verified is that
+all four sites above read as described on today's `origin/main` of each repo, and
+that neither `SynthEditLib/EditorLib/UG2.cpp` (unchanged since before
+2026-11-01) nor `SynthEditSem/SynthEditController.cpp` (unchanged between
+`f6551b4d8` and `70b28638f`) has moved since the measurement that found this.
+**The runtime claim is the 2026-11-30 run's**, `tests/e19_win_gmpi_probe.py`,
+13 arms, rc=0 twice — not re-run here. **Option (b)'s "would work" is a
+hypothesis from source, not a measurement**, and that probe's arm 3d is written
+to fail loudly in the *it built* direction, so it is the test either option has
+to pass.
 
 
 ---
