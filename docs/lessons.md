@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **527 KB** across **409** entries, so copying them
+Learned sections are **528 KB** across **409** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1747 lessons — 3.1x smaller**, and represents
+A8. This is **173 KB / 1748 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -45,6 +45,7 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - "It needs a ruling" is worth re-reading before you believe it.
 - A sibling implementation of the same interface is the cheapest possible control.
 - A build break whose cause is in an unpinned dependency can be fixed without the issue noticing.
+- A required check that goes red on a markdown-only PR is the default branch's, not yours -- and one A/B settles it.
 - `Win32_OperatingSystem.LastBootUpTime` agreeing with the event log does not mean the clock is settled.
 
 ## 2026-11-02
