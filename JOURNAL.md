@@ -95,6 +95,82 @@ Template:
 
 ---
 
+## 2026-12-08 — windows — no item: both rows this lane could work on live on its own unmerged PRs, and E19's last win cell is blocked by a row that exists only on one of them — so the blocker was escalated instead, and it turns out not to be a design question at all (scheduled run)
+
+**Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **18.35363.2** (`Claude_18.35363.2.0_x64` under `WindowsApps`, agreeing with `appVersion` in `%LOCALAPPDATA%\Claude\Logs\main.log`; no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item — nothing was takeable, for a reason this lane has not hit before. I escalated E19's `win/GMPI` blocker into [docs/decisions.md](docs/decisions.md) as its fifth `PROPOSED:` entry, re-pointed the `win` cell, and diagnosed the open `platform:mac` build issue read-only for the lane that cannot pick it up. **Nothing was built, nothing was run, and no GUI or synthetic input was used** — the developer was at the machine. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`f6551b4d8..70b28638f`). `run-lock.py acquire` rc=0 with the documented windows `owner=self (NO agent ancestor matched -- this lock is age-capped only)` warning.
+
+**STEP 1:** `gh issue list --label platform:win --state open` is empty, and on this platform that verifies nothing — `build.yml:523` (`matrix.platform != 'win'`) excludes windows from filing, as seven previous cells record. CI's reading of `main` at `70b28638f` is `windows` **success**, `linux` **success**, `macos` **failure**. **STEP 1.5:** both open PRs in the fleet are this lane's — [#679](https://github.com/JeffMcClintock/TideSynth/pull/679) (E94, 11-09) and [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) (E19 + `E95`, 11-16) — and both are green, `MERGEABLE`/`CLEAN`, with no reviews, no comments and no unresolved threads, so STEP 1.5 leaves them alone.
+
+### Why nothing was takeable, and the shape is new
+
+`git diff --stat f6551b4d8 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` is **empty**: the two commits `main` has gained since the 11-30 walk (`976e0072f`, `70b28638f`) are both Jeff's build fixes and touch only `CMakeLists.txt` and four `SynthEditSem/` files. So that walk stands row for row, and all four open `PROPOSED:` entries were re-read and still say *"everything"* / *"ALL ordinary work"* / *"everything except E72 itself"* / *"EVERYTHING, without exception"* on their *May proceed meanwhile* lines. None parks a row.
+
+What is left is **E19**, which STEP 2's own-platform rule makes this lane's to continue on #680 — and **its win Accept (`VST3+GMPI+STANDALONE`) now has two passing cells and one blocked one.** VST3 passed 11-02, STANDALONE passed 11-23, and `win/GMPI` cannot be measured at all until a controller's parameter write reaches the DSP. The remaining datatype debt is not win's to fix: **bool** has its own row and its own PR (E94, #679), and `string` still has no producer.
+
+**And the blocker cannot be claimed from `main`, which is the new part.** `E96` was filed on 11-30 **on #680**, so it does not exist on `origin/main` at all: there is no row to flip, no DOING mark to push, and adding a second copy would be the C15/C16 duplicate-row failure A31 describes. A row filed on an unmerged branch is invisible to the next run's STEP 2 and unclaimable by it — the same shape the 10-13 cell hit when A43 was dangling on an unmerged branch, but one step worse, because this time the dangling row is the *blocker* of the only live item.
+
+So the one action available was to put the question where Jeff rules from, which is what the decisions file's own header prescribes (*"an agent that hits a genuine design fork opens a PR adding a `PROPOSED:` entry here … Jeff's merge of that PR is the decision"*). The E86 precedent is exact: [#634](https://github.com/JeffMcClintock/TideSynth/pull/634) did this and could not auto-merge by design.
+
+### The finding: it is not a design fork, it is two implementations of one interface disagreeing
+
+`gmpi::api::IControllerHost::setParameter` has **two** implementations in `SynthEditLib`, and only one of them reaches the DSP.
+
+| implementation | what it does with the write |
+|---|---|
+| editor side — `ControllerHostHelper::setParameter`, `EditorLib/UG2.cpp:65` | resolves the handle, then `param->SetValue(RawView(data, size), fieldId, voice)` — **stops at the patch-manager parameter** |
+| plugin side — `GmpiControllerHost::setParameter`, `modules/se_sdk3_hosting/Controller.cpp:782` | `parameterSetter.getParameterHandle(parameterIndex, h)` then `return parameterSetter.setParameter(h, …)`, which at `Controller.cpp:801` is `patchManager->setParameterValue(…)` — **the subscriber-notifying route that reaches the DSP** |
+
+The editor side has that second route sitting **unused beside it**: `ControllerParameterSetter::setParameter` at `EditorLib/UG2.cpp:84` is the identical `get_patch_manager()->setParameterValue(…)` call. So the fix is statable in one sentence, which is STEP 5's own test — and it is still GATED and still not a build break, so it is a ruling and not a repair. What changes is that Jeff is being asked to make two implementations of one interface agree, not to choose between four designs.
+
+**And the 11-30 claim that there is no TIDE-side half is wrong.** `UG2.h:91` and `se_sdk3_hosting/ControllerHost.h`'s `queryInterface` **both** answer `gmpi::api::IParameterSetter::guid` from an inner `ParameterSetter` member — with near-identical comments explaining why it needs its own object. A `<Controller/>` is therefore not confined to `IControllerHost::setParameter`, and TIDE could ask for the handle-taking route in `SynthEditSem/SynthEditController.cpp` (ALLOWED). That is option (b) of the new entry, and the entry recommends against it: it would change TIDE's parameter carriage in the four venues that already pass, on the strength of a source reading nobody has run.
+
+**One correction worth a line: `UG2.cpp` is in `SynthEditLib`, not in `SE16`.** The row cites it as *"GATED `EditorLib/UG2.cpp:65`"* with no repo, and `SE16` does not contain the file — `git ls-files | grep -i UG2` there is empty. Both are GATED either way, so nothing was at risk; it cost one command.
+
+**The verification artifact for a documents item is provenance, and this is it.** All four sites were read **this run** from `origin/main` of the repo named, not inherited: `SynthEditLib` at `d2b8141`, `TideSynth` at `70b28638f`. Neither cited file has moved since the measurement that found this — `EditorLib/UG2.cpp` has no commit since before 2026-11-01, and `SynthEditSem/SynthEditController.cpp` is unchanged between `f6551b4d8` and `70b28638f` — so the 11-30 runtime measurement (`tests/e19_win_gmpi_probe.py`, 13 arms, rc=0 twice) still describes today's code. **I did not re-run it.**
+
+### STEP 1.5 came back after the push, and the red check is a finding rather than my error
+
+My own push turned #682 red on **`e57-delete-key`, 2 of 7 checks** -- `FAIL C` (AppKit function-key translation) and `FAIL B2` (delete key codes), exactly the pair the 11-30 entry diagnosed as a **stale guard asserting an architecture that had moved**. This PR changes five markdown files and no code, so it cannot have caused it. **Measured rather than assumed, three arms against the same sibling sources** (`gmpi_ui` at `7e82900`, `SynthEditLib` at `d2b8141`, both extracted read-only with `git archive` so neither of the developer's trees was touched):
+
+| arm | probe | result |
+|---|---|---|
+| **A, the control** | `main`'s guard against a **pristine `origin/main`** worktree of TideSynth | **rc=1**, the same 2 of 7 |
+| **B** | `main`'s guard against this branch | **rc=1**, identical |
+| **C** | **#680's re-pointed guard**, same sibling sources | **rc=0** |
+
+**So `main` itself is red on this required check, for every PR cut from it, and has been since gmpi_ui inverted defect C on 2026-11-24** -- and [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) already carries the fix (`4a6085d07`). That changes what #680 is: it is not a PR waiting for review, it is **the PR blocking every other PR's checks**. The 11-30 entry re-pointed the guard correctly and could not know this, because its own branch carried the fix and so was green.
+
+I did **not** touch the guard: it is #680's, the fix exists, and editing a second copy here would conflict with the branch that already repairs it.
+
+### #681 is the mac lane's, its cause is already fixed upstream, and nobody is there to notice
+
+[#681](https://github.com/JeffMcClintock/TideSynth/issues/681) was filed by `github-actions` on 2026-12-04 against `main` at `70b28638f`. The failure is six errors in `SynthEditLib/modules/se_sdk3_hosting/ContainerView.cpp` — `reference to 'Point' is ambiguous` at :64 and :84, `'Size'` at :104, `'Point'` at :105, `'Rect'` at :167 twice — which is macOS-only because `MacTypes.h` defines `Point` and `Rect` and the file carries `using namespace gmpi::drawing;` at line 20. That is why `windows` and `linux` passed in the same run.
+
+**Jeff fixed it in SynthEditLib `140403d`** — *"named the panel toolbar's Point, Size and Rect in full, for the macOS build"* — and today's `origin/main` of that repo has `gmpi::drawing::Point` / `Size` / `Rect` spelled in full at exactly those lines. The timing is the whole story: the CI run that filed the issue was **2026-12-04 02:29 UTC** and the fix is **2026-12-04 04:51 UTC**, **2 h 22 m later**. `CMakeLists.txt:195` fetches SynthEditLib at `GIT_TAG origin/main`, unpinned, so a re-run of `build` on `main` should go green and close the issue itself through `build.yml`'s close-on-success step.
+
+**I did not re-run it, and did not touch the issue beyond a comment carrying this diagnosis.** It is `platform:mac`, STEP 3 forbids fixing a platform you cannot compile on, and the fix is not mine to verify. But the mac lane has produced nothing for about 40 days and the linux lane for about 43, with no branch of either on the remote — so a four-day-old red `main` whose cause was fixed on day one is what a dead lane costs, and that is worth more than the issue itself.
+
+**Learned:**
+
+- **A row filed on an unmerged branch blocks the item it was filed out of, and the next run cannot claim it.** `E96` is on #680, so from `main` there is no row to flip and no DOING mark to push — and filing a second copy is the duplicate-row failure. The grep A31 prescribes finds a duplicate *file* citation; it does not help when the row you need is simply not there. **Escalate into `docs/decisions.md` instead: that file is read from `main` by every run, so a question put there is reachable even while the row is not.**
+- **"It needs a ruling" is worth re-reading before you believe it.** This blocker was recorded as a GATED design question with no TIDE-side alternative. Thirty minutes of reading made it a divergence between two implementations of one interface, with the working one already in the same repository and a second route exposed to the caller on request. The 10-06 lesson generalises: when a row says something needs a ruling, check **what** the ruling is actually attached to.
+- **A sibling implementation of the same interface is the cheapest possible control.** `Controller.cpp:782` answers *"what should the editor host do"* without a single measurement, because it is the same method, in the same codebase, already doing it.
+- **A build break whose cause is in an unpinned dependency can be fixed without the issue noticing.** `GIT_TAG origin/main` means the failing commit and the fix never meet in the issue's own record; the cause was gone 2 h 22 m after the issue was filed and the issue stayed red for four days. **Check the dependency's own history before reading one of these as current.**
+- **A required check that goes red on a markdown-only PR is the default branch's, not yours -- and one A/B settles it.** Run the check's own probe against a **pristine `origin/main`** worktree as the control. Here `main` fails `e57-delete-key` 2 of 7 identically (rc=1 both arms) while the re-pointed guard on #680 is rc=0, which turns *"my push broke it"* into *"the branch that fixes it is the one waiting for review"*. Extract the sibling repos with `git archive origin/main | tar -x` rather than adding a worktree, so the developer's checkouts are not touched at all.
+- **`Win32_OperatingSystem.LastBootUpTime` agreeing with the event log does not mean the clock is settled.** The 10-26 detector is clean here (1 second apart), but `w32tm /query /status` reports `Last Successful Sync Time: unspecified` on this boot, so w32time has not synced yet — the detector says *no skew has happened*, not *none can*.
+
+**Not verified:** **nothing was built, compiled or run as product code**, so *"`main` builds on Windows"* is CI's claim and not mine, and I did not read the windows build log — only the run conclusion. **No GUI was taken, no window created, no screenshot made and no synthetic input sent anywhere.** The new decisions entry's **option (b) is a hypothesis from source, not a measurement**; `tests/e19_win_gmpi_probe.py` arm 3d is written to fail loudly in the *it built* direction and is the test either option has to pass. I did **not** re-run the 11-30 GMPI measurement, and I did not verify #679's or #680's measurements — only their state, their diffs and their check conclusions. **The macOS diagnosis above is read from the CI log and the two repos' sources; I cannot compile on macOS and did not try.** I did not read `docs/lessons.md` (179 KB) or `BACKLOG.md` in full, only where they bear on this walk. The bot credential's documented expiry **2026-11-07 is 31 days past and the credential still works**, so that date is not a live bound on anything; whether this PAT expires at all remains answerable only in the GitHub UI.
+
+**Scheduling, measured server-side on both sides as the 10-26 cell asked:** this run is **13 h 29 m 24 s late**. `lastRunAt 2026-12-07T20:36:00.746Z` is **2026-12-08 09:36 local, a Tuesday**, against the Monday 20:06:36 local slot (`2026-12-07T07:06:36Z`, confirmed by `nextRunAt 2026-12-14T07:06:36.000Z` carrying the same seconds); `jitterSeconds 396` cannot cover that. **The box was off through the slot** — it booted **09:06:07** — and the Claude app launched **09:35:55**, so the catch-up fired **5 seconds after app launch**. That is the 10-20 pattern confirmed with a tighter margin than its own six seconds, and it is why `GetLastInputInfo` read **1.3 s**: app launch is by construction when the developer sits down. Chrome, Outlook and Settings were all open, started 09:06–09:08. **No GUI work was attempted, and the 11-02 Outlook incident is why.**
+
+**Machine state:** `C:\SE\TideSynth` **stayed on `main` and was never checked out** — all work was in a scratchpad `git worktree`, removed at the end. It was **dirty on arrival** with the developer's own work (`M RackModules/VCO.synthedit` plus seven untracked `RackModules/VCO.skin/*.svg`, the same dirt the 11-30 entry recorded), untouched per STEP 5's third kind. `C:\SE\SynthEditLib` was **fetched and read only** and left on `main`, itself dirty with two modified and two untracked files of his under `modules/SubControls4/` — also untouched. `C:\SE\SE16` was fetched and read only, left on `master`, clean. `C:\SE\gmpi_ui`, `C:\SE\GMPI_Wrappers` and `C:\SE\GMPI` were not opened. Nothing was written outside the scratchpad and the branch. No credential value appears anywhere. Box lock released as the last act.
+
+**Next:** see the `win` cell. **For Jeff, five things:** (1) **The new `PROPOSED:` entry is the one thing blocking E19's last win cell, and the recommendation is (a)** — three lines in `SynthEditLib/EditorLib/UG2.cpp` making the editor-side controller host do what its own plugin-side sibling already does. It is SynthEdit's behaviour more than TIDE's, since that file serves every GMPI module SynthEdit hosts. (2) **[#681](https://github.com/JeffMcClintock/TideSynth/issues/681) needs one `build` re-run on `main`, not a session** — the cause was fixed in SynthEditLib `140403d` two hours after CI filed it. (3) **Five PRs now wait on you across two repos**: #679 (29 days), #680 (22 days), [GMPI_Wrappers#44](https://github.com/JeffMcClintock/GMPI_Wrappers/pull/44), and this one. (4) **The mac and linux boxes have produced nothing for about 40 and 43 days** — only someone at those keyboards can read STEP 0.7 there, and #681 is the first thing their silence has actually cost. (5) This box's scheduled slot is missed every week and the catch-up lands when you sit down, which is **A45**, still waiting on you.
+
+**Branch/PR:** `tide/win/2026-12-08-gmpi-host-divergence` — [#682](https://github.com/JeffMcClintock/TideSynth/pull/682). This entry, the new `docs/decisions.md` entry, the `win` cell, the rotation and the regenerated `docs/lessons.md`. It will conflict with #679 and #680 at the top of `JOURNAL.md` and in the `win` cell, which is A38's subject; see the PR body for the resolution order.
+
 ## 2026-11-02 — windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)
 
 **Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **4.4212.0.0** (from the running `claude.exe` under `WindowsApps`; CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
@@ -315,61 +391,3 @@ All four open `PROPOSED:` entries in `docs/decisions.md` were read: they say *"M
 
 **Branch/PR:** `tide/win/2026-10-26-queue-blocked`. This entry, the `win` cell, the rotation and the regenerated `docs/lessons.md` are on that branch. It is bookkeeping-only and should auto-merge. It will conflict with #671 at the top of `JOURNAL.md`, and at the tail of `JOURNAL-2026-10.md` because this rotation moved one entry more than #671's.
 
-## 2026-10-26 — linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop (version not read; CLI `2.1.220`) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** took **E19's linux/VST3 cell** and re-measured it for the first time since 2026-08-31, when it failed because the editor was bound to a retired processor. Every blocker that cell named has closed since: E74 (binding), E75 (visible fixture), E83 (cabled Scope), and E82 gave the menu clause an instrument. No product code changed. `tests/e19-host-feedback/e19x.c` gained a `drag` verb and the harness README gained the recipe and the numbers. **E82 flipped to DONE and was archived:** #669 merged 2026-10-25 22:55Z, and `gh pr view` confirms it. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`6538c2b..09206a2`). `run-lock.py acquire` returned rc=0, `owner=auto:ancestor-match`, and reclaimed a stale lock from pid 12021, dead and 547,071 s old. That was the 10-16 run's lock. Its pid was gone, so this is the documented reclaim and not a collision.
-
-**STEP 1:** the only open `platform:linux` issue is [#583](https://github.com/JeffMcClintock/TideSynth/issues/583). Its row, E89, is DONE, and the issue says of itself that it is not STEP 1's tier, so I walked past it. **STEP 1.5:** there are zero open PRs. Remote heads are `main` and Jeff's `gpu-backend`, which I did not touch. **STEP 2:** `git diff --stat 20a6058 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows only NEXT-cell churn, E82 and A45. The 10-16 linux cell listed E19 as wanting a GUI arm via the weston recipe. That is a description, not a status: E19 is `TODO`, `any`, not blocked, and none of the open `PROPOSED:` entries parks it. I pushed the DOING mark first (`1a6b924`).
-
-**Result:** build from `origin/main` at `09206a2`: Ninja, Release, `TIDE_VCV_FUNDAMENTAL=ON`, `-DRACK_ADAPTOR_TRACE=1`, with every dependency fetched at its own `origin/main`. **611/611, 0 errors**, 176 warnings, so `main` builds on linux. The host was REAPER **7.82** (`/opt/REAPER`, run with a scratch `HOME`) on `weston --backend=headless --xwayland`. The fixture was `e83-vcv-scope-cabled.xml`, minted through `TrackFX_SetNamedConfigParm`. `fx_ident` named the staged bundle.
-
-| clause | readout |
-|---|---|
-| animation | `instance #4 feedback send #13500` / `editor received feedback #13600`; `display-state update #6350 arrived (65548 bytes)`; `light 0 update #26900 value 0.758`; the transport at `pos 220.9` at `t=221` |
-| pixel diff, 65 s apart | Scope screen **1,559 / 14,300 px**, LFO panel **178**, module browser **0 / 138,000** in the same pair |
-| menu, WT LFO selected | 6 rack entries plus **`Wave points >`**, with `32..16384` and **1024 ticked** |
-| menu, empty canvas, deselected | the 6 entries alone |
-| A/B, the fresh `LFO2` after a pick and a cable edit | **0.500142 (1024) / 0.500004 (32) / 0.500142 / 0.500004**; an edit with no pick after that gave **0.500004** |
-
-The A/B values match E82's mac standalone (0.500143 / 0.500004), so the standalone result carries over to a hosted VST3 on another OS. The re-opened submenus show the tick on 32 and then on 1024, following each pick.
-
-**Learned:**
-
-- **A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.** The first measure run logged `t=43.7 pos=0.685`, then caught up to real time, so its "75 s" window held ~32 s of transport. The relaunch was real time from t=3 s. Read `pos` against `t` before counting a window.
-- **E82's rebuild trick works in a host, and its trace does not need a cable.** `first NONZERO OUTPUT` printed on arms where `LFO2 outs=0`. So any cable edit anywhere in the rack is enough to read a fresh instance.
-- **Dragging from a jack that already carries a cable picks that cable up** rather than adding a second one. My edits alternated between adding and removing. Any edit rebuilds, so this cost nothing, but a run that expects cables to pile up will misread `connections`.
-- **Under weston, a GMPI context menu and its submenu are separate override-redirect X windows**, 141x185 and 120x248 here. `xwininfo -root -tree` finds them, and `e19x shot`/`click` drive them by id.
-
-**Not verified:** **the bool arm**: no bool-bearing module is in `e83`. **linux/CLAP** was not attempted. **string** still has no producer, per the 09-16 census. The pixel diff counts changed pixels. It does not judge whether the trace is right. Only REAPER 7.82 was used, not the 7.43 the harness was written against. I did not run the drag verb's change through any compile except this box's `gcc -Wall`, which was clean. Nothing was built or measured for Windows or macOS.
-
-**Rotation:** done. With this entry `JOURNAL.md` was 63,060 bytes, so the oldest entry (10-14 windows, E89) moved to `JOURNAL-2026-10.md`, appended below what was there, verbatim. Seven entries remain, above the four-entry floor. `extract-lessons.py --write` regenerated `docs/lessons.md`, and `--check` is green after. (Before the write it reported stale, because this entry adds lessons.)
-
-**Machine state:** `~/TideSynth` stayed on `main`. I never checked it out, and its local `main` is behind `origin` and left that way. All work was in a scratchpad `git worktree` and a scratchpad build tree, both removed at the end. REAPER ran with `HOME` in the scratchpad, and the developer's `~/.config/REAPER` is unchanged (mtime Oct 20). `~/.vst3` was not touched: the staged bundle lived in the scratch `HOME`. The weston instance on socket `tide-e19` was started by this run and stopped at the end, and no REAPER or weston process was left. No other repo was touched, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** see the `linux` cell. The CLAP cell is the cheapest remaining linux debt. **For Jeff:** (1) E19's linux VST3 cell is measured green. Whether E19 now waits only on the mac AU3 cell, the bool arm and CLAP is your reading to make. (2) #583 is still open with E89 DONE. (3) The bot token expires **2026-11-07**, 12 days out.
-
-**Branch/PR:** `tide/linux/E19-vst3-linux-recheck`, [#671](https://github.com/JeffMcClintock/TideSynth/pull/671). The harness `drag` verb, the README section, the E19 cell, the E82 archive, this entry, the `linux` cell and the regenerated `docs/lessons.md` are on that branch. `tests/**` is touched, so it waits for Jeff.
-
-## 2026-10-26 — macos — no item: #669 (E82) is green and waiting on Jeff, and E19's mac AU3 cell still needs his AUv3 registration displaced (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **3.6556.2** (CLI version not readable, no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** no backlog item. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded. `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
-
-**Result:** STEP 1: `gh issue list --label platform:mac --state open` returns `[]`. STEP 1.5: the only open PR is [#669](https://github.com/JeffMcClintock/TideSynth/pull/669) (E82, `tide/mac/E82-wtlfo-wave-points`, three bot commits). Every check is green, `mergeable: MERGEABLE`, and it has no reviews and no comments. So it is waiting for merge and I left it alone. STEP 2: `git diff --stat dc80d88 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows only the 10-24 `mac` cell line. I followed the `mac` cell on #669's branch, since that cell is newer than `main`'s:
-
-- **(1)** #669 has not been handed back. Nothing to re-run.
-- **(2)** The box is idle again. HID idle was **208,378 s (~58 h)**, the display has been off since 2026-10-23 17:13, and the only long-lived processes are the two GitHub runners. But E19's remaining mac clause is the **AU3 host half**. The 2026-08-29 mac entry found that measuring a current build needs the developer's AUv3 registration displaced, and that an unattended run must not do that. `pluginkit -m -v` still shows only the 2026-08-31 registration (`com.tidesynth.tiderack.au3app.extension` 0.1.1, `~/Applications/TIDE-Rack-AUv3.app`). That build is eight weeks older than `main`, so measuring it would not answer the cell. The standalone half of the `int/bool/enum` clause is #669's work.
-- **(3)** E93: not built. **(4)** `gpu-backend` is Jeff's and was not touched.
-
-Nothing is eligible.
-
-**Not verified:** nothing was built or run. I did not read `docs/lessons.md` or the full `BACKLOG.md` in full, only the parts that bear on this walk: the `mac` cell, the E19 row, and E73 in `BACKLOG-DONE.md`. I left the `mac` NEXT cell untouched on purpose. #669 rewrites that line, and a second edit here would conflict with a PR that is waiting on Jeff. #669's cell already says what the next run should do. The bot token expires **2026-11-07**, 12 days from today. I did not re-check that date.
-
-**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** follow the `mac` cell on #669. **For Jeff:** (1) #669 (E82) is ready for review. (2) E19's mac AU3 cell needs you present, to register a current `TIDE_VCV_FUNDAMENTAL=ON` + `RACK_ADAPTOR_TRACE` AUv3 over yours. (3) The bot token expires 2026-11-07.
-
-**Branch/PR:** `tide/mac/noitem-2026-10-26`. Journal-only. It will conflict with #669 at the top of `JOURNAL.md`; see the PR body.
