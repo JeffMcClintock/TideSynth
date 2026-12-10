@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **525 KB** across **408** entries, so copying them
+Learned sections are **526 KB** across **409** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1742 lessons — 3.1x smaller**, and represents
+A8. This is **172 KB / 1744 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -36,6 +36,13 @@ is regenerated from the journals, so a lesson that no longer holds is corrected
 by a newer entry saying so. The lever nobody has pulled yet: drop `SOURCES`'
 archive file once its lessons are genuinely spent, which halves this at a
 stroke — that is a judgement call and belongs to Jeff, not to a run.
+
+## 2026-12-10
+
+**macos — STEP 1, #681: `main` builds on macOS again; the break was fixed upstream in SynthEditLib `140403d` and only needed a mac build to confirm it (scheduled run)**
+
+- An unpinned dependency means a platform issue can be fixed without any commit to this repo, and then nothing re-runs CI to close it.
+- A `tide-rack-bot` diagnosis on another platform's issue saved this run most of its work
 
 ## 2026-11-02
 

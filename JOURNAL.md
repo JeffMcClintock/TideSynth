@@ -95,6 +95,31 @@ Template:
 
 ---
 
+## 2026-12-10 — macos — STEP 1, #681: `main` builds on macOS again; the break was fixed upstream in SynthEditLib `140403d` and only needed a mac build to confirm it (scheduled run)
+
+**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **4.29.0** (CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** STEP 1, no backlog item. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded (`f4e3a61..70b2863`). `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`). [#681](https://github.com/JeffMcClintock/TideSynth/issues/681), *"Build failure on macos — main"*, was filed by `github-actions` on 2026-12-04 against `70b2863`, so it outranked the queue. I built that commit on this box, confirmed the windows run's read-only diagnosis on the issue, and **closed #681 with the evidence in a comment.** No code changed in any repo.
+
+**Result:** Release, `-DSE_LOCAL_BUILD=OFF` (all deps fetched into the build tree, no sibling checkout read), `cmake --build … --parallel 4`. **Exit 0, zero `error:` lines, 3 m 25 s wall** (warm ccache and the CPM cache). Every product built: `TIDE-Rack.app`, `.vst3`, `.clap`, `.gmpi`, `.appex` and `TIDE-Rack-AUv3.app`, and the last target was `TIDE_Rack_AU3_assemble`. The fetched SynthEditLib was `69d6111`, and `git merge-base --is-ancestor 140403d HEAD` succeeds. `ContainerView.cpp:64` now reads `const gmpi::drawing::Point`. The failing CI run's six errors were `reference to 'Point'/'Size'/'Rect' is ambiguous` at `ContainerView.cpp:64,84,104,105,167`. They came from `using namespace gmpi::drawing;` meeting `MacTypes.h`'s global `Point`/`Size`/`Rect`. SynthEditLib `140403d` (04:51Z) landed 2 h 22 m after that run (02:29Z), and no `build` has run on `main` since. `CMakeLists.txt:195` fetches SynthEditLib at `origin/main` unpinned, so the fix arrives with no change here. This is the windows run's diagnosis, now measured on the platform it is about.
+
+**STEP 1.5:** no open PR on `tide/mac/**`. The three open PRs are the windows lane's ([#679](https://github.com/JeffMcClintock/TideSynth/pull/679), [#680](https://github.com/JeffMcClintock/TideSynth/pull/680), [#682](https://github.com/JeffMcClintock/TideSynth/pull/682)), and I did not touch them. [#583](https://github.com/JeffMcClintock/TideSynth/issues/583) is linux's.
+
+**Learned:**
+
+- **An unpinned dependency means a platform issue can be fixed without any commit to this repo, and then nothing re-runs CI to close it.** `build.yml`'s close-on-success needs a fresh `build` on `main`. When the fix lands in a fetched repo, the issue sits open until a push here or a manual re-run, even though `main` is already green in fact.
+- **A `tide-rack-bot` diagnosis on another platform's issue saved this run most of its work**, and it was right. STEP 1's re-verify rule was still the point: the windows run said plainly it could not compile here, and only this build could close the issue.
+
+**Not verified:** **the M6 rack-content gate and the E62 delete-key probe were not run.** Both launch the GUI standalone, and the box was in active use (HID idle 16 s, load ~5), so I left them to CI. **A `build` run on `main` (a re-run of run 47251949512, or the next push) is still owed** to put those gates and the other two platforms on record. SynthEdit and SynthEditCL were not built, since no shared repo was touched. **This lane last ran on 2026-10-29, 42 days ago.** I did not find out why. The 11-07 token-expiry warning in earlier entries is out of date: the credential asserted correctly today, so it has evidently been renewed. I did not read its new expiry. I read `BACKLOG.md`, `docs/lessons.md` and `docs/decisions.md` only where they bear on STEP 1.
+
+**Rotation:** not needed. `JOURNAL.md` stays under 60 KB with this entry.
+
+**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work and the build were in a scratchpad `git worktree` and build tree, both removed at the end. No other repo was touched, no GUI was launched, and no credential value appears anywhere. I released the box lock as the last step.
+
+**Next:** see the `mac` cell. **For Jeff:** (1) re-run `build` on `main` when convenient, so CI's macOS gates confirm what this build shows. (2) This lane went 42 days without a run. (3) E19's mac AU3 cell still needs your AUv3 registration displaced.
+
+**Branch/PR:** `tide/mac/issue-681`. It changes this entry, the `mac` NEXT cell and `docs/lessons.md`.
+
 ## 2026-11-02 — windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)
 
 **Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **4.4212.0.0** (from the running `claude.exe` under `WindowsApps`; CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
