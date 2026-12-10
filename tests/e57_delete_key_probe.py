@@ -19,6 +19,16 @@ left the key dead:
      Windows VK codes. ESC and Apple-delete worked BY LUCK -- 0x1B and 0x7F/0x08
      collide with their VK values -- so a two-thirds fix looked total.
 
+THE KEY PROTOCOL CHANGED 2026-11-24 (gmpi_ui 526ac56, Jeff). E57 fixed C by
+translating AppKit's values to VK codes in the mac backend. But VK codes are
+also characters -- VK_DELETE is '.', VK_LEFT..VK_DOWN are '%'..'(' -- so typing
+'.' deleted the selection. Now every backend delivers keys that type no
+character as `gmpi::api::keys` (gmpi_ui helpers/NativeUi.h), which ARE AppKit's
+NS*FunctionKey values, and macOS passes them through untranslated. So C now
+asserts the opposite of what it did: the constants equal AppKit's values, and
+the mac backend does NOT remap them. And B2 now requires keys::Delete in place
+of 0x2E, and fails if 0x2E is bound again ('.' would delete the selection).
+
 WHY IT IS NOT A GREP, AND WHY THAT MATTERS MORE THAN THE CHECKS.
 
 The costliest hour of E57 went to a patch anchored inside `#if !USE_BACKING_BUFFER`.
@@ -242,36 +252,51 @@ def check_mac_backend(rep, root):
     if not check_depth(rep, src, kd, base, 'A2 -keyDown:', '-keyDown:'):
         return
 
-    # C -- the AppKit function-key translation.
+    # C -- the function-key protocol (changed 2026-11-24, gmpi_ui 526ac56).
+    # AppKit already reports these keys as gmpi::api::keys values, so the mac
+    # backend must pass them through. A remap here sends the shared layer a code
+    # it no longer switches on -- E57 defect C, mirrored.
     kd_start, kd_end = src.brace_block(kd)
-    wanted = {
-        'NSUpArrowFunctionKey': '0x26',
-        'NSDownArrowFunctionKey': '0x28',
-        'NSLeftArrowFunctionKey': '0x25',
-        'NSRightArrowFunctionKey': '0x27',
-        'NSDeleteFunctionKey': '0x2E',
-    }
-    missing, miscoded = [], []
-    for key, vk in wanted.items():
-        hit = src.find(rf'case\s+{key}\s*:', kd_start, kd_end + 1)
-        if hit is None:
-            missing.append(key)
-            continue
-        if not re.search(rf'=\s*{vk}\b', src.lines[hit], re.IGNORECASE):
-            miscoded.append(f"{key} -> expected {vk}, line reads: {src.lines[hit].strip()}")
-    if missing or miscoded:
-        detail = []
-        if missing:
-            detail.append("not mapped: " + ", ".join(missing))
-        if miscoded:
-            detail.extend(miscoded)
-        detail.append("AppKit sends these as private-use values (0xF700..); unmapped "
-                      "they never match the VK codes ViewBase::onKey switches on "
-                      "(E57 defect C).")
-        rep.add(False, 'C  AppKit function-key translation', " | ".join(detail))
+    remaps = src.find_all(r'case\s+NS\w+FunctionKey\s*:', kd_start, kd_end + 1)
+    if remaps:
+        rep.add(False, 'C1 mac passes function keys through',
+                f"{path.name}:{remaps[0] + 1} -keyDown: remaps an NS*FunctionKey "
+                f"({len(remaps)} case label(s)). Since gmpi_ui 526ac56 the shared layer "
+                "switches on gmpi::api::keys, which ARE AppKit's values -- a remap to VK "
+                "codes makes arrows and forward-delete dead again (E57 defect C).")
     else:
-        rep.add(True, 'C  AppKit function-key translation',
-                f"{path.name}:{kd + 1} all 5 keys map to their VK codes")
+        rep.add(True, 'C1 mac passes function keys through',
+                f"{path.name}:{kd + 1} -keyDown: remaps no NS*FunctionKey")
+
+    hdr_path = root / 'helpers' / 'NativeUi.h'
+    if not hdr_path.is_file():
+        rep.add(False, 'C2 gmpi::api::keys', f"missing: {hdr_path}")
+        return
+    hdr = Source(hdr_path)
+    ns = hdr.find(r'namespace\s+keys\b')
+    if ns is None:
+        rep.add(False, 'C2 gmpi::api::keys',
+                f"no `namespace keys` in {hdr_path.name} -- ViewBase::onKey's "
+                "keys::Delete has nothing to resolve to")
+        return
+    ns_start, ns_end = hdr.brace_block(ns)
+    appkit = {'Up': 0xF700, 'Down': 0xF701, 'Left': 0xF702, 'Right': 0xF703,
+              'Delete': 0xF728}   # NS{Up,Down,Left,Right}ArrowFunctionKey, NSDeleteFunctionKey
+    bad = []
+    for name, want in appkit.items():
+        hit = hdr.find(rf'\b{name}\s*=\s*(0x[0-9A-Fa-f]+)', ns_start, ns_end + 1)
+        if hit is None:
+            bad.append(f"{name} not defined"); continue
+        got = int(re.search(rf'\b{name}\s*=\s*(0x[0-9A-Fa-f]+)', hdr.lines[hit]).group(1), 16)
+        if got != want:
+            bad.append(f"{name} = {got:#06x}, AppKit sends {want:#06x}")
+    if bad:
+        rep.add(False, 'C2 gmpi::api::keys',
+                f"{hdr_path.name}:{ns + 1} " + "; ".join(bad) + ". macOS passes "
+                "AppKit's values through untranslated, so these must equal them.")
+    else:
+        rep.add(True, 'C2 gmpi::api::keys',
+                f"{hdr_path.name}:{ns + 1} all 5 keys equal AppKit's NS*FunctionKey values")
 
 
 def check_shared_view(rep, root):
@@ -299,7 +324,7 @@ def check_shared_view(rep, root):
 
     # Walk back from the call over the run of case labels that fall into it.
     labels, i = set(), call - 1
-    case_rx = re.compile(r'case\s+(0x[0-9A-Fa-f]+)\s*:')
+    case_rx = re.compile(r'case\s+(0x[0-9A-Fa-f]+|(?:(?:gmpi::)?api::)?keys::\w+)\s*:')
     while i > fn_start:
         line = src.lines[i].strip()
         if not line:
@@ -312,23 +337,29 @@ def check_shared_view(rep, root):
                     f"{path.name}:{i + 1} case label is #if-nested at depth "
                     f"{src.depths[i]} (enclosing {base})")
             return
-        labels.add(m.group(1).lower())
+        lab = m.group(1)
+        labels.add(lab.lower() if lab.startswith('0x') else 'keys::' + lab.split('::')[-1])
         i -= 1
 
     required = {'0x08': 'backspace, the macOS "delete" key',
-                '0x2e': 'VK_DELETE, from the mac backend\'s NSDeleteFunctionKey mapping',
-                '0x7f': 'forward delete, and what SynthEdit\'s HostedView sends'}
+                'keys::Delete': 'forward delete, as every backend sends it since gmpi_ui 526ac56',
+                '0x7f': 'ASCII DEL, and what SynthEdit\'s HostedView sends'}
     missing = {k: v for k, v in required.items() if k not in labels}
     if missing:
         rep.add(False, 'B2 delete key codes',
                 "not bound to DeleteSelection: "
                 + "; ".join(f"{k} ({v})" for k, v in missing.items())
                 + f". Found: {sorted(labels) or 'none'}. All three producers were "
-                  "OBSERVED arriving during E57 -- dropping one silently breaks a "
-                  "keyboard or a platform.")
+                  "OBSERVED arriving -- dropping one silently breaks a keyboard or "
+                  "a platform.")
+    elif '0x2e' in labels:
+        rep.add(False, 'B2 delete key codes',
+                f"{path.name}:{call + 1} 0x2E is bound to DeleteSelection. That is "
+                "VK_DELETE and ALSO the character '.', so typing '.' deletes the "
+                "selection -- the bug gmpi_ui 526ac56 fixed. Forward delete is keys::Delete now.")
     else:
         rep.add(True, 'B2 delete key codes',
-                f"{path.name}:{call + 1} 0x08, 0x2E and 0x7F all reach DeleteSelection")
+                f"{path.name}:{call + 1} 0x08, 0x7F and keys::Delete reach DeleteSelection; 0x2E does not")
 
 
 def check_presenter(rep, root):
@@ -355,14 +386,8 @@ SELFTEST_MM = """
 - (BOOL)acceptsFirstResponder { return YES; }
 - (void)keyDown:(NSEvent*)e
 {
-    switch (c)
-    {
-    case NSUpArrowFunctionKey:    c = 0x26; break;
-    case NSDownArrowFunctionKey:  c = 0x28; break;
-    case NSLeftArrowFunctionKey:  c = 0x25; break;
-    case NSRightArrowFunctionKey: c = 0x27; break;
-    case NSDeleteFunctionKey:     c = 0x2E; break;
-    }
+    const wchar_t c = [[e characters] characterAtIndex:0];
+    client->onKeyPress(c);
 }
 @end
 """
