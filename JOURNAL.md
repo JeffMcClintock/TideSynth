@@ -95,6 +95,46 @@ Template:
 
 ---
 
+## 2026-12-11 — macos — STEP 1.5, #683: lint's `e57-delete-key` was failing every PR because the probe still demanded the key codes Jeff retired on 11-24; the delete key itself is fine (scheduled run)
+
+**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop bundle `18.57950.2` (CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** STEP 1.5, no backlog item. `FLEET-PAUSED` absent; fetch succeeded; `run-lock.py acquire` rc=0. No open `platform:mac` issue. This lane's own [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) (yesterday's bookkeeping-only PR) had one red check, lint's `e57-delete-key`, so it outranked the queue. The log: `FAIL C AppKit function-key translation` (no `NS*FunctionKey` -> VK mapping in `DrawingFrameMac.mm`) and `FAIL B2 delete key codes` (`Found: none`). **Not a regression.** Jeff changed the key protocol on purpose on 2026-11-24, in gmpi_ui `526ac56` and SynthEditLib `0fdae7e`. Keys that type no character now arrive on every backend as `gmpi::api::keys` (`helpers/NativeUi.h:108`): Up..Right `0xF700..0xF703`, Delete `0xF728`. These are AppKit's own values, so macOS passes them through. `ViewBase.cpp:3248-3251` binds `0x08`, `0x7F` and `gmpi::api::keys::Delete`. The old `0x2E` was dropped because it is also `'.'`, and typing `'.'` deleted the selection. The probe's B2 walk matched only hex `case` labels, so `case gmpi::api::keys::Delete:` stopped it on the first line. **So I rewrote the probe's C and B2 to assert the new protocol** (commit `813bd3c` on this branch):
+
+- **C1:** `-keyDown:` remaps no `NS*FunctionKey`.
+- **C2:** `NativeUi.h`'s `keys::Up/Down/Left/Right/Delete` equal AppKit's values.
+- **B2:** `0x08`, `0x7F` and `keys::Delete` reach `DeleteSelection`. **`0x2E` being bound is now a failure**, which guards Jeff's `'.'` fix.
+
+I also fixed a stale comment at `tests/e62_delete_key_behaviour_probe.py:84`. E62 presses `0x7F`, which is still bound, so its behaviour is unchanged.
+
+**Result:** these are the verification artifacts. Each arm used files from `git archive` of the named refs, in a scratchpad:
+
+| arm | gmpi_ui / SynthEditLib | new probe |
+|---|---|---|
+| now | `7e82900` / `69d6111` (both `origin/main`) | **rc 0**, 8 checks |
+| old | `526ac56^` / `0fdae7e^` | rc 1: C1 (5 remaps at `DrawingFrameMac.mm:900`), C2 (no `namespace keys`), B2 (`keys::Delete` missing) |
+| dot | now, plus `case 0x2E:` added | rc 1: B2 only ("0x2E is bound…") |
+| nodel | now, minus `case gmpi::api::keys::Delete:` | rc 1: B2 only |
+| remap | now, plus one `NSDeleteFunctionKey -> 0x2E` remap in `-keyDown:` | rc 1: C1 only |
+| wrongval | now, with `Delete = 0x007F` in `NativeUi.h` | rc 1: C2 only |
+
+Controls on the old probe: it passes the old trees (rc 0, 7 checks) and reproduces CI's failure on current upstream (`2 of 7`). `--selftest` and `py_compile` are green. **No build was needed or run.** The change is in `tests/` only, and the probe reads source.
+
+**Learned:**
+
+- **A structural probe over a fetched, unpinned repo fails on purpose-built upstream changes exactly as it does on regressions, and the log cannot tell them apart.** Read the upstream `git log` for the file before believing "the delete key is very likely broken again". Here the commit message named the reason in its first line.
+- **The red check was not #683's doing.** The failing job checks out gmpi_ui and SynthEditLib at `main`, so it fails on **every** PR opened since 11-24, including the windows lane's [#682](https://github.com/JeffMcClintock/TideSynth/pull/682). Once this lands on `main`, those PRs need only a rebase or re-run.
+
+**Not verified:** no GUI was launched, so E62 did not run here. Its key code is unchanged, so it should be unaffected. CI on this push will show the lint job; it is the arbiter. SynthEdit/SynthEditCL were not built, since no shared repo was touched. `JOURNAL.md`: I read the 12-10 and 11-02 entries and the rules block in full, and skimmed the rest. `BACKLOG.md` (395 KB), `docs/lessons.md` (179 KB) and `docs/decisions.md` (80 KB) were grepped, not read whole: no row names `e57_delete_key_probe.py`, `526ac56` or `api::keys`.
+
+**Rotation:** done. See the rotation note in this commit.
+
+**Machine state:** `~/Documents/GitHub/TideSynth` returned to `main`. `gmpi_ui` and `SynthEditLib` were only fetched and read (`git archive`), never checked out or modified. No credential value appears anywhere. The box lock was released last.
+
+**Next:** **For Jeff:** merging #683 fixes `e57-delete-key` for every open PR once rebased. The 12-10 entry's asks still stand: a `build` re-run on `main`, and E19's mac AU3 cell, which needs your AUv3 registration displaced.
+
+**Branch/PR:** `tide/mac/issue-681`, [#683](https://github.com/JeffMcClintock/TideSynth/pull/683), the same PR, per STEP 1.5.
+
 ## 2026-12-10 — macos — STEP 1, #681: `main` builds on macOS again; the break was fixed upstream in SynthEditLib `140403d` and only needed a mac build to confirm it (scheduled run)
 
 **Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **4.29.0** (CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
@@ -376,25 +416,3 @@ The A/B values match E82's mac standalone (0.500143 / 0.500004), so the standalo
 **Next:** see the `linux` cell. The CLAP cell is the cheapest remaining linux debt. **For Jeff:** (1) E19's linux VST3 cell is measured green. Whether E19 now waits only on the mac AU3 cell, the bool arm and CLAP is your reading to make. (2) #583 is still open with E89 DONE. (3) The bot token expires **2026-11-07**, 12 days out.
 
 **Branch/PR:** `tide/linux/E19-vst3-linux-recheck`, [#671](https://github.com/JeffMcClintock/TideSynth/pull/671). The harness `drag` verb, the README section, the E19 cell, the E82 archive, this entry, the `linux` cell and the regenerated `docs/lessons.md` are on that branch. `tests/**` is touched, so it waits for Jeff.
-
-## 2026-10-26 — macos — no item: #669 (E82) is green and waiting on Jeff, and E19's mac AU3 cell still needs his AUv3 registration displaced (scheduled run)
-
-**Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop **3.6556.2** (CLI version not readable, no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
-
-**Did:** no backlog item. `FLEET-PAUSED` is absent on `origin/main`. STEP 0's fetch succeeded. `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
-
-**Result:** STEP 1: `gh issue list --label platform:mac --state open` returns `[]`. STEP 1.5: the only open PR is [#669](https://github.com/JeffMcClintock/TideSynth/pull/669) (E82, `tide/mac/E82-wtlfo-wave-points`, three bot commits). Every check is green, `mergeable: MERGEABLE`, and it has no reviews and no comments. So it is waiting for merge and I left it alone. STEP 2: `git diff --stat dc80d88 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows only the 10-24 `mac` cell line. I followed the `mac` cell on #669's branch, since that cell is newer than `main`'s:
-
-- **(1)** #669 has not been handed back. Nothing to re-run.
-- **(2)** The box is idle again. HID idle was **208,378 s (~58 h)**, the display has been off since 2026-10-23 17:13, and the only long-lived processes are the two GitHub runners. But E19's remaining mac clause is the **AU3 host half**. The 2026-08-29 mac entry found that measuring a current build needs the developer's AUv3 registration displaced, and that an unattended run must not do that. `pluginkit -m -v` still shows only the 2026-08-31 registration (`com.tidesynth.tiderack.au3app.extension` 0.1.1, `~/Applications/TIDE-Rack-AUv3.app`). That build is eight weeks older than `main`, so measuring it would not answer the cell. The standalone half of the `int/bool/enum` clause is #669's work.
-- **(3)** E93: not built. **(4)** `gpu-backend` is Jeff's and was not touched.
-
-Nothing is eligible.
-
-**Not verified:** nothing was built or run. I did not read `docs/lessons.md` or the full `BACKLOG.md` in full, only the parts that bear on this walk: the `mac` cell, the E19 row, and E73 in `BACKLOG-DONE.md`. I left the `mac` NEXT cell untouched on purpose. #669 rewrites that line, and a second edit here would conflict with a PR that is waiting on Jeff. #669's cell already says what the next run should do. The bot token expires **2026-11-07**, 12 days from today. I did not re-check that date.
-
-**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean. The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. I released the box lock as the last step.
-
-**Next:** follow the `mac` cell on #669. **For Jeff:** (1) #669 (E82) is ready for review. (2) E19's mac AU3 cell needs you present, to register a current `TIDE_VCV_FUNDAMENTAL=ON` + `RACK_ADAPTOR_TRACE` AUv3 over yours. (3) The bot token expires 2026-11-07.
-
-**Branch/PR:** `tide/mac/noitem-2026-10-26`. Journal-only. It will conflict with #669 at the top of `JOURNAL.md`; see the PR body.
