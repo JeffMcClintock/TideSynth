@@ -95,6 +95,20 @@ Template:
 
 ---
 
+## 2026-12-12 — macos — no item: #683 is green and waiting on Jeff, and nothing in the queue is reachable by `mac` (scheduled run)
+
+**Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item. `FLEET-PAUSED` absent; fetch succeeded; `run-lock.py acquire` rc=0. Journal only, pushed to this lane's open #683 so it does not conflict with it.
+
+**Result:** STEP 1: no open `platform:mac` issue. STEP 1.5: [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) has no failing check (`e57-delete-key` now passes), is `MERGEABLE`, and has no reviews or comments. STEP 2: `origin/main` is still `70b2863`, so the 12-10 walk stands. E19 is claimed by [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and E94 by [#679](https://github.com/JeffMcClintock/TideSynth/pull/679), both windows. E93 is not built unasked; the other `any` rows are parked as before.
+
+**Not verified:** nothing was built or run. The `mac` NEXT cell is unchanged and still current.
+
+**Next:** **For Jeff:** (1) merge #683; it also clears the red `e57-delete-key` on #682 once that is re-run. (2) A `build` re-run on `main` is still owed.
+
+**Branch/PR:** `tide/mac/issue-681`, [#683](https://github.com/JeffMcClintock/TideSynth/pull/683).
+
 ## 2026-12-11 — macos — STEP 1.5, #683: lint's `e57-delete-key` was failing every PR because the probe still demanded the key codes Jeff retired on 11-24; the delete key itself is fine (scheduled run)
 
 **Prompt:** 1821076 · Opus 5.5, `claude-opus-5-5` · app Claude desktop bundle `18.57950.2` (CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
