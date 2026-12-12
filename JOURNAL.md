@@ -95,6 +95,18 @@ Template:
 
 ---
 
+## 2026-12-13 — macos — no item: nothing has moved since 12-12; #683 is green and waiting on Jeff (scheduled run)
+
+**Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths) · transport assertion `git@github.com:` · scheduled run
+
+**Result:** STEP 1: no open `platform:mac` issue. STEP 1.5: #683 has 13 checks passing, 2 skipped, `MERGEABLE`, no reviews or comments. STEP 2: `origin/main` is still `70b2863` and the 12-12 walk stands. E19's mac AU3 cell is still out of reach: `pluginkit` shows only the 2026-08-31 AUv3 0.1.1 (box idle, about 57 h).
+
+**Not verified:** nothing was built or run. The `mac` NEXT cell is unchanged.
+
+**Next:** **For Jeff:** merge #683. The bot token still works although the prompt doc says it expired 2026-11-07; that date in `docs/weekly-run-prompt.md` looks stale.
+
+**Branch/PR:** `tide/mac/issue-681`, [#683](https://github.com/JeffMcClintock/TideSynth/pull/683).
+
 ## 2026-12-12 — macos — no item: #683 is green and waiting on Jeff, and nothing in the queue is reachable by `mac` (scheduled run)
 
 **Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
