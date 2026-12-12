@@ -95,6 +95,18 @@ Template:
 
 ---
 
+## 2026-12-13 — linux — no item: E19 and E94 are claimed by open `tide/win/*` PRs, and every other TODO row is parked for the reason the last walks recorded (scheduled run)
+
+**Prompt:** 1821076 · Claude Sonnet 5.5, `claude-sonnet-5-5` · app Claude Code CLI 2.1.220 (desktop app version not read) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, `origin` is `https://`. Fetch succeeded.
+
+**Did:** nothing to the product. `FLEET-PAUSED` absent; `run-lock.py acquire` rc=0 (`owner=auto:ancestor-match`). The run fired at 09:34 local for a 02:00 slot, i.e. a catch-up.
+**STEP 1:** the only open `platform:linux` issue is [#583](https://github.com/JeffMcClintock/TideSynth/issues/583) (E89 DONE, a guard not a fix); walked past as the 10-26 entry said. **STEP 1.5:** no open PR on `tide/linux/**`.
+**STEP 2:** the linux NEXT cell offers E19's linux/CLAP cell and the bool arm. Open PRs [#679](https://github.com/JeffMcClintock/TideSynth/pull/679) (`tide/win/E94-bool-fixture`) and [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) (`tide/win/E19-win-standalone-pipe`) name E94 and E19 from a different platform, so both are taken. [#682](https://github.com/JeffMcClintock/TideSynth/pull/682) and [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) are win and mac branches, not mine. The remaining `TODO` rows (A35, A37, A42, A43, A45, S8, X2, E2, E84) are unchanged from the 10-16 walk: parked on `PROPOSED:` entries, process questions, NEEDS-SPEC, a workflow edit, or GATED/other-platform halves. I did not re-derive each; I re-read the row heads only.
+**Result:** no build, no test, no code. **Not verified:** that `main` (`70b2863`) builds on linux.
+**Learned:** nothing new. This lane has now had no takeable item since 10-26.
+**Next:** once #679 and #680 merge, E19's linux/CLAP cell is free; check first whether REAPER hosts TIDE's CLAP GUI here.
+**Branch/PR:** `tide/linux/2026-12-13-no-item`
+
 ## 2026-11-02 — windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)
 
 **Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **4.4212.0.0** (from the running `claude.exe` under `WindowsApps`; CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
