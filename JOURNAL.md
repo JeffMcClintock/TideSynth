@@ -95,6 +95,24 @@ Template:
 
 ---
 
+## 2026-12-14 — macos — STEP 1.5, #683: its one red check was a 403 on the CI engine download; a re-run passed (scheduled run)
+
+**Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:` · scheduled run
+
+**Did:** STEP 1.5, no backlog item. No open `platform:mac` issue. [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) was red on the `verify` workflow's `linux` job: `curl: (22) The requested URL returned error: 403` fetching `https://www.synthedit.com/release_1_6/SynthEdit-linux-x64.tar.gz` (run 48977748387, 2026-12-12 13:06Z). Re-ran the failed job; no code changed.
+
+**Result:** the re-run passed (job 151077459707), leaving #683 with no failing check and `MERGEABLE`. A HEAD request for the same URL from this box answered 200, and the linux lane's `verify` run seven hours after the failure succeeded.
+
+**Learned:**
+
+- **The 12-13 entry called #683 green while this check was red.** The PR has two check runs named `linux` (one from `build`, one from `verify`), so read `gh pr checks <n>` line by line, not the first `linux` row.
+
+**Not verified:** why the server answered 403 that one time. Nothing was built.
+
+**Next:** **For Jeff:** merge #683. It also carries the `e57-delete-key` fix that #682 and #684 are red without.
+
+**Branch/PR:** `tide/mac/issue-681`, [#683](https://github.com/JeffMcClintock/TideSynth/pull/683).
+
 ## 2026-12-13 — macos — no item: nothing has moved since 12-12; #683 is green and waiting on Jeff (scheduled run)
 
 **Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths) · transport assertion `git@github.com:` · scheduled run

@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **527 KB** across **410** entries, so copying them
+Learned sections are **527 KB** across **411** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1746 lessons — 3.1x smaller**, and represents
+A8. This is **173 KB / 1747 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -36,6 +36,12 @@ is regenerated from the journals, so a lesson that no longer holds is corrected
 by a newer entry saying so. The lever nobody has pulled yet: drop `SOURCES`'
 archive file once its lessons are genuinely spent, which halves this at a
 stroke — that is a judgement call and belongs to Jeff, not to a run.
+
+## 2026-12-14
+
+**macos — STEP 1.5, #683: its one red check was a 403 on the CI engine download; a re-run passed (scheduled run)**
+
+- The 12-13 entry called #683 green while this check was red.
 
 ## 2026-12-11
 
