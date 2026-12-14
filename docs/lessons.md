@@ -95,13 +95,6 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - A row reserved for a condition one lane almost never meets will be finished by a lane that meets it often.
 - A full stop in STEP 2 can be the correct outcome of a *successful* run.
 
-**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
-
-- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
-- E82's rebuild trick works in a host, and its trace does not need a cable.
-- Dragging from a jack that already carries a cable picks that cable up
-- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
-
 ## 2026-10-01
 
 **macos — STEP 1.5: #585 (A36) re-conflicted in `JOURNAL.md` alone, fifth cell running; `main` green after Jeff's slider switch; STEP 2 walked, nothing eligible (scheduled run)**
@@ -335,6 +328,15 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - `--render-audio` cannot measure a TIDE rack today, and says so in its result.
 - "Needs an idle box" is one command away from being a fact rather than a mood.
 - A locked screen stopped nothing in this toolchain.
+
+## 2026-10-26
+
+**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
+
+- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
+- E82's rebuild trick works in a host, and its trace does not need a cable.
+- Dragging from a jack that already carries a cable picks that cable up
+- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
 
 ## 2026-09-08
 
