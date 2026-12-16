@@ -95,6 +95,20 @@ Template:
 
 ---
 
+## 2026-12-17 — macos — no item: `main` is still `70b2863` and #683 is still waiting on review (scheduled run)
+
+**Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.28495.1** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item. `FLEET-PAUSED` absent; fetch succeeded; `run-lock.py acquire` rc=0. Journal only, pushed to this lane's open #683.
+
+**Result:** STEP 1: no open `platform:mac` issue. STEP 1.5: [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) has no failing check, is `MERGEABLE`, and has no reviews or comments. STEP 2: `origin/main` has not moved, so the 12-10 walk stands. E19 is still claimed by [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and E94 by [#679](https://github.com/JeffMcClintock/TideSynth/pull/679), both windows. E93 is not built unasked.
+
+**Not verified:** nothing was built or run.
+
+**Next:** **For Jeff:** merge #683. Until then each idle mac run adds one more journal commit to it.
+
+**Branch/PR:** `tide/mac/issue-681`, [#683](https://github.com/JeffMcClintock/TideSynth/pull/683).
+
 ## 2026-12-15 — macos — no item: nothing has moved on `main` since 12-04, and #683 is green and waiting on Jeff (scheduled run)
 
 **Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop **19.9903.1** · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
