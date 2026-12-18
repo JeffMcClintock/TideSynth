@@ -95,6 +95,22 @@ Template:
 
 ---
 
+## 2026-12-19 — macos — no item: nothing is reachable by `mac`; #683 is green with nothing unresolved, and E19's mac AU3 cell still needs Jeff (scheduled run)
+
+**Prompt:** 1821076 · Sonnet 5.5, `claude-sonnet-5-5` · app Claude desktop (version not read) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item. `FLEET-PAUSED` is absent on `origin/main`; `run-lock.py acquire` returned rc=0 (`owner=auto:ancestor-match`).
+
+**Result:** STEP 1: no open `platform:mac` issues. STEP 1.5: [#683](https://github.com/JeffMcClintock/TideSynth/pull/683) (`tide/mac/issue-681`) is open, all checks green, no reviews or comments, so it is waiting for merge and not mine to touch. Other open PRs are win/linux (#679, #680, #682, #684). STEP 2: `git diff --stat f4e3a61 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows `BACKLOG.md` only (E19 win/VST3 cell, E94 filed); the 10-29 walk stands. E19's only mac clause is AU3 in a real host; `pluginkit` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1, and no word from Jeff that a run may register another. E94 is claimed by win (#679). E93 not built unasked; Jeff's `gpu-backend` branch left alone.
+
+**Not verified:** nothing built or run. Box HID idle was 303,327 s. The token worked today, which is past the 2026-11-07 expiry the 10-29 entry named, so it has presumably been renewed; I did not check the date.
+
+**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean; work was in a scratchpad worktree. No other repo touched, no GUI used. Box lock released last.
+
+**Next:** see the `mac` cell. **For Jeff:** E19's mac AU3 cell needs you present, or a word that a run may register a fresh AUv3 appex.
+
+**Branch/PR:** `tide/mac/noitem-2026-12-19` (journal and `mac` NEXT cell only).
+
 ## 2026-11-02 — windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)
 
 **Prompt:** 18210767f · Opus 5, `claude-opus-5` · app Claude desktop **4.4212.0.0** (from the running `claude.exe` under `WindowsApps`; CLI not on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`, matching the hard-coded `GIT_AUTHOR_EMAIL`) · transport assertion `git@github.com:`, as required · scheduled run
