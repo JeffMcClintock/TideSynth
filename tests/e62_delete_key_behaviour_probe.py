@@ -81,7 +81,7 @@ import sys
 import tempfile
 import time
 
-DEL_KEY = r'\x7f'          # forward delete; 0x08 and 0x2E are the other two
+DEL_KEY = r'\x7f'          # ASCII DEL; 0x08 and gmpi::api::keys::Delete (0xF728) are the other two
 SUN_PATH_MAX = 103         # sizeof(sockaddr_un.sun_path) - 1
 
 
