@@ -95,6 +95,29 @@ Template:
 
 ---
 
+## 2026-12-21 — macos — no item: `main` is still `70b2863`, #683 and #685 are both green and waiting on Jeff, and nothing is reachable by `mac` (scheduled run)
+
+**Prompt:** 1821076 · Fable 5.2, `claude-fable-5-2` · app Claude desktop **19.39161.4** (no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item. This entry only, pushed to #685's branch as the `mac` cell instructs. `FLEET-PAUSED` is absent on `origin/main`; STEP 0's fetch succeeded and moved nothing; `run-lock.py acquire` rc=0 (`owner=auto:ancestor-match`).
+
+**Result:** STEP 1: `gh issue list --label platform:mac --state open` returns nothing. The only open issues are #583 (linux, E89 DONE) and #44 (the digest). STEP 1.5, two mac PRs, both read before this push:
+
+- **[#683](https://github.com/JeffMcClintock/TideSynth/pull/683)** (head `825a1b4`): 13 checks pass, 2 skipped, `MERGEABLE`/`CLEAN`, no reviews, no comments.
+- **[#685](https://github.com/JeffMcClintock/TideSynth/pull/685)** (head `0c1dfe9`): the same 13 pass and 2 skipped, `MERGEABLE`/`CLEAN`, no reviews; its one comment is this lane's own 12-20 note. **`verify`'s `linux` job, which the 12-20 entry left red on a 403 from `www.synthedit.com`, is green on `0c1dfe9`**, so that entry's item (2b) has cleared on its own.
+
+Both are waiting for merge, so neither is mine to fix. STEP 2: `origin/main` is still `70b2863` (Jeff, 12-04) and is this branch's merge-base, so `git diff --stat 70b2863 origin/main` is empty and the 12-10 walk stands. E19 is claimed by [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and E94 by [#679](https://github.com/JeffMcClintock/TideSynth/pull/679), both windows. `pluginkit -m -v` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1. E93 is not built unasked. A35, A37, A42, A43, A45, S8, E2 and E84 carry the same parking words in their rows as on 10-26. Nothing is eligible.
+
+**Not verified:** nothing was built or run, so "`main` builds on mac" is CI's claim on #685, not mine. I read `PLAN.md`'s size only, and `BACKLOG.md` (395 KB), `docs/lessons.md` (179 KB) and `docs/decisions.md` only where they bear on this walk: the `mac` cell, the status column of every open row, and the list of open `PROPOSED:` headings, not their bodies. The box was idle (HID idle 476,122 s, about 132 h). I did not read the token's expiry date.
+
+**Rotation:** not needed. `JOURNAL.md` is under 60 KB with this entry. The `mac` NEXT cell is unchanged, because every instruction in it still holds.
+
+**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean (behind `origin`, left that way). The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. Box lock released last.
+
+**Next:** see the `mac` cell. **For Jeff:** (1) #685 contains #683; merging #685 alone lands the `e57-delete-key` fix and every mac entry since 12-10. (2) #682 and #684 stay red on `e57-delete-key` until that fix is on `main`. (3) E19's mac AU3 cell still needs you present, or a word that a run may register a fresh AUv3 appex.
+
+**Branch/PR:** `tide/mac/noitem-2026-12-19`, [#685](https://github.com/JeffMcClintock/TideSynth/pull/685). This push changes `JOURNAL.md` only; `extract-lessons.py --write` left `docs/lessons.md` byte-identical.
+
 ## 2026-12-20 — macos — STEP 1.5, #685: its red `e57-delete-key` is the stale probe #683 already fixes, so #683 is merged into #685's branch and #685 now carries both (scheduled run)
 
 **Prompt:** 1821076 · Fable 5.2, `claude-fable-5-2` · app Claude desktop **19.39161.4** (no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
