@@ -95,6 +95,31 @@ Template:
 
 ---
 
+## 2026-12-22 — macos — no item: `main` is still `70b2863`, #683 and #685 are still green and waiting on Jeff, and nothing is reachable by `mac` (scheduled run)
+
+**Prompt:** 1821076 · Fable 5.2, `claude-fable-5-2` · app Claude desktop **19.39161.4** (no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
+
+**Did:** no backlog item. This entry only, pushed to #685's branch as the `mac` cell instructs. `FLEET-PAUSED` is absent on `origin/main`; STEP 0's fetch succeeded and moved nothing; `run-lock.py acquire` rc=0 (`owner=auto:ancestor-match`).
+
+**Result:** STEP 1: `gh issue list --label platform:mac --state open` returns `[]`. The only open issues are #583 (linux, E89 DONE) and #44 (the digest). STEP 1.5, both mac PRs read line by line before this push:
+
+- **[#683](https://github.com/JeffMcClintock/TideSynth/pull/683)** (head `825a1b4`): 13 checks pass, 2 skipped, `MERGEABLE`/`CLEAN`, no reviews, no comments.
+- **[#685](https://github.com/JeffMcClintock/TideSynth/pull/685)** (head `1748907`): 13 pass, 2 skipped, `MERGEABLE`/`CLEAN`, no reviews; its one comment is this lane's own 12-20 note.
+
+Both are waiting for merge, so neither is mine to fix. STEP 2: `origin/main` is still `70b2863` (Jeff, 12-04), nothing has merged since #678 on 11-02, and `git diff --stat f4e3a61 origin/main -- BACKLOG.md docs/decisions.md PLAN.md` shows `BACKLOG.md` only (the `win` and `mac` cells, the E19 row, E94 filed). I re-listed the status column of every open row on `origin/main` this run: the `TODO` rows reachable by `mac` or `any` are A35, A37, A42, A43, A45, S8, E19, E2, E84, E93 and E94. E19 is claimed by [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and E94 by [#679](https://github.com/JeffMcClintock/TideSynth/pull/679), both windows. `pluginkit -m -v` still shows only the 2026-08-31 `com.tidesynth.tiderack.au3app.extension` 0.1.1, so E19's mac AU3 cell is out of reach either way. E93 is not built unasked. The rest are parked by their own rows, as before. Nothing is eligible.
+
+**The other lanes' PRs, for the record:** #679 and #680 are green; [#682](https://github.com/JeffMcClintock/TideSynth/pull/682) and [#684](https://github.com/JeffMcClintock/TideSynth/pull/684) each still show one failing check. I did not open their logs; the 12-11 entry's diagnosis (`e57-delete-key`, cured by `813bd3c` on this branch) is the likely cause and is not re-verified here.
+
+**Not verified:** nothing was built or run, so "`main` builds on mac" is CI's claim on #685, not mine. I read `JOURNAL.md` in full on both `origin/main` and this branch, and the run prompt in full. `PLAN.md` was not re-read (unchanged since `f4e3a61`). `BACKLOG.md` (395 KB), `docs/lessons.md` (179 KB) and `docs/decisions.md` were read only where they bear on this walk: the NEXT block, the status column of every open row, and the open-`PROPOSED` heading, not the entries under it. The parking reasons for A35, A37, A42, A43, A45, S8, E2 and E84 are taken from the 10-26 windows walk, not re-derived. The box was idle (HID idle 562,548 s, about 156 h). I did not read the token's expiry date.
+
+**Rotation:** not needed. `JOURNAL.md` is under 60 KB with this entry. The `mac` NEXT cell is unchanged, because every instruction in it still holds.
+
+**Machine state:** `~/Documents/GitHub/TideSynth` stayed on `main`, clean (28 behind `origin`, left that way). The work was in a scratchpad `git worktree`, removed at the end. No other repo was touched, no GUI was used, and no credential value appears anywhere. Box lock released last.
+
+**Next:** see the `mac` cell. **For Jeff:** (1) #685 contains #683; merging #685 alone lands the `e57-delete-key` fix and every mac entry since 12-10. Every mac run since 12-12 has ended waiting on that merge, and each one adds a journal commit to the PR. (2) Six PRs are open across the three lanes and nothing has merged since 11-02. (3) E19's mac AU3 cell still needs you present, or a word that a run may register a fresh AUv3 appex.
+
+**Branch/PR:** `tide/mac/noitem-2026-12-19`, [#685](https://github.com/JeffMcClintock/TideSynth/pull/685). This push changes `JOURNAL.md` only.
+
 ## 2026-12-21 — macos — no item: `main` is still `70b2863`, #683 and #685 are both green and waiting on Jeff, and nothing is reachable by `mac` (scheduled run)
 
 **Prompt:** 1821076 · Fable 5.2, `claude-fable-5-2` · app Claude desktop **19.39161.4** (no `claude` on PATH) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, as required · scheduled run
