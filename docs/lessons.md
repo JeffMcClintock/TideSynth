@@ -80,12 +80,6 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 
 - A merged claim does not make a row reachable.
 
-## 2026-10-28
-
-**macos — no item: nothing moved since the 10-27 walk except this lane's own cell, and #671 is now CONFLICTING (scheduled run)**
-
-- Each no-item bookkeeping PR that merges ahead of a waiting PR adds to that PR's conflict.
-
 ## 2026-10-01
 
 **macos — STEP 1.5: #585 (A36) re-conflicted in `JOURNAL.md` alone, fifth cell running; `main` green after Jeff's slider switch; STEP 2 walked, nothing eligible (scheduled run)**
@@ -342,6 +336,12 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 **macos — no item: E82 merged, E19 claimed by the linux lane on #671, and nothing else is reachable by `mac` (scheduled run)**
 
 - When a merged PR's bookkeeping flip already rides on another platform's open PR, leave it there.
+
+## 2026-10-28
+
+**macos — no item: nothing moved since the 10-27 walk except this lane's own cell, and #671 is now CONFLICTING (scheduled run)**
+
+- Each no-item bookkeeping PR that merges ahead of a waiting PR adds to that PR's conflict.
 
 ## 2026-09-08
 
