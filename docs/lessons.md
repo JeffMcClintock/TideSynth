@@ -23,7 +23,7 @@ A8. This is **173 KB / 1749 lessons — 3.0x smaller**, and represents
 
 **To read the working**, find the entry by its date and machine — in
 [JOURNAL.md](../JOURNAL.md) if recent, else the archive for its month:
-[JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
+[JOURNAL-2026-11.md](../JOURNAL-2026-11.md), [JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
 
 **This file GROWS, and someone will have to prune it.** ~4 lessons an entry at
 ~90 bytes is ~360 bytes per entry, and this fleet writes ~10 entries a day —
