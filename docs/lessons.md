@@ -16,14 +16,14 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **525 KB** across **408** entries, so copying them
+Learned sections are **528 KB** across **412** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1742 lessons — 3.1x smaller**, and represents
+A8. This is **173 KB / 1749 lessons — 3.0x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
 [JOURNAL.md](../JOURNAL.md) if recent, else the archive for its month:
-[JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
+[JOURNAL-2026-11.md](../JOURNAL-2026-11.md), [JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
 
 **This file GROWS, and someone will have to prune it.** ~4 lessons an entry at
 ~90 bytes is ~360 bytes per entry, and this fleet writes ~10 entries a day —
@@ -37,6 +37,33 @@ by a newer entry saying so. The lever nobody has pulled yet: drop `SOURCES`'
 archive file once its lessons are genuinely spent, which halves this at a
 stroke — that is a judgement call and belongs to Jeff, not to a run.
 
+## 2026-12-20
+
+**macos — STEP 1.5, #685: its red `e57-delete-key` is the stale probe #683 already fixes, so #683 is merged into #685's branch and #685 now carries both (scheduled run)**
+
+- A bookkeeping PR branched from `main` while this lane's fix PR is still open inherits the failure the fix PR exists to cure.
+- The check on a no-item PR finishes after the run that opened it has stopped.
+
+## 2026-12-14
+
+**macos — STEP 1.5, #683: its one red check was a 403 on the CI engine download; a re-run passed (scheduled run)**
+
+- The 12-13 entry called #683 green while this check was red.
+
+## 2026-12-11
+
+**macos — STEP 1.5, #683: lint's `e57-delete-key` was failing every PR because the probe still demanded the key codes Jeff retired on 11-24; the delete key itself is fine (scheduled run)**
+
+- A structural probe over a fetched, unpinned repo fails on purpose-built upstream changes exactly as it does on regressions, and the log cannot tell them apart.
+- The red check was not #683's doing.
+
+## 2026-12-10
+
+**macos — STEP 1, #681: `main` builds on macOS again; the break was fixed upstream in SynthEditLib `140403d` and only needed a mac build to confirm it (scheduled run)**
+
+- An unpinned dependency means a platform issue can be fixed without any commit to this repo, and then nothing re-runs CI to close it.
+- A `tide-rack-bot` diagnosis on another platform's issue saved this run most of its work
+
 ## 2026-11-02
 
 **windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)**
@@ -46,41 +73,6 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - An unconditional `Escape` closes the floating FX window
 - `GetAncestor(editor, GA_ROOT)` answers 0 here
 - `SetForegroundWindow` is refused to a process that does not own the foreground window.
-
-## 2026-10-29
-
-**macos — no item: #671 merged and E19 is free again, but its only mac clause is AU3 in a real host and that still needs Jeff's AUv3 registration displaced (scheduled run)**
-
-- A merged claim does not make a row reachable.
-
-## 2026-10-28
-
-**macos — no item: nothing moved since the 10-27 walk except this lane's own cell, and #671 is now CONFLICTING (scheduled run)**
-
-- Each no-item bookkeeping PR that merges ahead of a waiting PR adds to that PR's conflict.
-
-## 2026-10-27
-
-**macos — no item: E82 merged, E19 claimed by the linux lane on #671, and nothing else is reachable by `mac` (scheduled run)**
-
-- When a merged PR's bookkeeping flip already rides on another platform's open PR, leave it there.
-
-## 2026-10-26
-
-**windows — no item: this lane finally got the idle evening box it has been blocked on for five runs, and the queue had nothing left for it — E19 was claimed by the linux lane nine hours earlier. What delivered the idle box was a **13-hour clock error** (scheduled run)**
-
-- A workstation's clock can be hours wrong for most of a day, and then a routine NTP sync becomes a scheduler event.
-- `Win32_OperatingSystem.LastBootUpTime` and the boot entry in the event log disagreeing by exactly a timezone offset is the cheapest possible detector for this.
-- Prefer tick-based instruments to wall-clock ones for "is anybody there".
-- A row reserved for a condition one lane almost never meets will be finished by a lane that meets it often.
-- A full stop in STEP 2 can be the correct outcome of a *successful* run.
-
-**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
-
-- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
-- E82's rebuild trick works in a host, and its trace does not need a cable.
-- Dragging from a jack that already carries a cable picks that cable up
-- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
 
 ## 2026-10-01
 
@@ -315,6 +307,41 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - `--render-audio` cannot measure a TIDE rack today, and says so in its result.
 - "Needs an idle box" is one command away from being a fact rather than a mood.
 - A locked screen stopped nothing in this toolchain.
+
+## 2026-10-26
+
+**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
+
+- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
+- E82's rebuild trick works in a host, and its trace does not need a cable.
+- Dragging from a jack that already carries a cable picks that cable up
+- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
+
+**windows — no item: this lane finally got the idle evening box it has been blocked on for five runs, and the queue had nothing left for it — E19 was claimed by the linux lane nine hours earlier. What delivered the idle box was a **13-hour clock error** (scheduled run)**
+
+- A workstation's clock can be hours wrong for most of a day, and then a routine NTP sync becomes a scheduler event.
+- `Win32_OperatingSystem.LastBootUpTime` and the boot entry in the event log disagreeing by exactly a timezone offset is the cheapest possible detector for this.
+- Prefer tick-based instruments to wall-clock ones for "is anybody there".
+- A row reserved for a condition one lane almost never meets will be finished by a lane that meets it often.
+- A full stop in STEP 2 can be the correct outcome of a *successful* run.
+
+## 2026-10-27
+
+**macos — no item: E82 merged, E19 claimed by the linux lane on #671, and nothing else is reachable by `mac` (scheduled run)**
+
+- When a merged PR's bookkeeping flip already rides on another platform's open PR, leave it there.
+
+## 2026-10-28
+
+**macos — no item: nothing moved since the 10-27 walk except this lane's own cell, and #671 is now CONFLICTING (scheduled run)**
+
+- Each no-item bookkeeping PR that merges ahead of a waiting PR adds to that PR's conflict.
+
+## 2026-10-29
+
+**macos — no item: #671 merged and E19 is free again, but its only mac clause is AU3 in a real host and that still needs Jeff's AUv3 registration displaced (scheduled run)**
+
+- A merged claim does not make a row reachable.
 
 ## 2026-09-08
 
