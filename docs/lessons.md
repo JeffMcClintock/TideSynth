@@ -23,7 +23,7 @@ A8. This is **173 KB / 1749 lessons — 3.0x smaller**, and represents
 
 **To read the working**, find the entry by its date and machine — in
 [JOURNAL.md](../JOURNAL.md) if recent, else the archive for its month:
-[JOURNAL-2026-11.md](../JOURNAL-2026-11.md), [JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
+[JOURNAL-2026-12.md](../JOURNAL-2026-12.md), [JOURNAL-2026-11.md](../JOURNAL-2026-11.md), [JOURNAL-2026-10.md](../JOURNAL-2026-10.md), [JOURNAL-2026-09.md](../JOURNAL-2026-09.md), [JOURNAL-2026-08.md](../JOURNAL-2026-08.md).
 
 **This file GROWS, and someone will have to prune it.** ~4 lessons an entry at
 ~90 bytes is ~360 bytes per entry, and this fleet writes ~10 entries a day —
@@ -50,19 +50,19 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 
 - The 12-13 entry called #683 green while this check was red.
 
-## 2026-12-11
-
-**macos — STEP 1.5, #683: lint's `e57-delete-key` was failing every PR because the probe still demanded the key codes Jeff retired on 11-24; the delete key itself is fine (scheduled run)**
-
-- A structural probe over a fetched, unpinned repo fails on purpose-built upstream changes exactly as it does on regressions, and the log cannot tell them apart.
-- The red check was not #683's doing.
-
 ## 2026-12-10
 
 **macos — STEP 1, #681: `main` builds on macOS again; the break was fixed upstream in SynthEditLib `140403d` and only needed a mac build to confirm it (scheduled run)**
 
 - An unpinned dependency means a platform issue can be fixed without any commit to this repo, and then nothing re-runs CI to close it.
 - A `tide-rack-bot` diagnosis on another platform's issue saved this run most of its work
+
+## 2026-12-11
+
+**macos — STEP 1.5, #683: lint's `e57-delete-key` was failing every PR because the probe still demanded the key codes Jeff retired on 11-24; the delete key itself is fine (scheduled run)**
+
+- A structural probe over a fetched, unpinned repo fails on purpose-built upstream changes exactly as it does on regressions, and the log cannot tell them apart.
+- The red check was not #683's doing.
 
 ## 2026-11-02
 
