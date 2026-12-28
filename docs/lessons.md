@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **525 KB** across **408** entries, so copying them
+Learned sections are **528 KB** across **409** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1742 lessons — 3.1x smaller**, and represents
+A8. This is **173 KB / 1748 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -36,6 +36,17 @@ is regenerated from the journals, so a lesson that no longer holds is corrected
 by a newer entry saying so. The lever nobody has pulled yet: drop `SOURCES`'
 archive file once its lessons are genuinely spent, which halves this at a
 stroke — that is a judgement call and belongs to Jeff, not to a run.
+
+## 2026-12-08
+
+**windows — no item: both rows this lane could work on live on its own unmerged PRs, and E19's last win cell is blocked by a row that exists only on one of them — so the blocker was escalated instead, and it turns out not to be a design question at all (scheduled run)**
+
+- A row filed on an unmerged branch blocks the item it was filed out of, and the next run cannot claim it.
+- "It needs a ruling" is worth re-reading before you believe it.
+- A sibling implementation of the same interface is the cheapest possible control.
+- A build break whose cause is in an unpinned dependency can be fixed without the issue noticing.
+- A required check that goes red on a markdown-only PR is the default branch's, not yours -- and one A/B settles it.
+- `Win32_OperatingSystem.LastBootUpTime` agreeing with the event log does not mean the clock is settled.
 
 ## 2026-11-02
 
@@ -74,13 +85,6 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - Prefer tick-based instruments to wall-clock ones for "is anybody there".
 - A row reserved for a condition one lane almost never meets will be finished by a lane that meets it often.
 - A full stop in STEP 2 can be the correct outcome of a *successful* run.
-
-**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
-
-- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
-- E82's rebuild trick works in a host, and its trace does not need a cable.
-- Dragging from a jack that already carries a cable picks that cable up
-- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
 
 ## 2026-10-01
 
@@ -315,6 +319,15 @@ stroke — that is a judgement call and belongs to Jeff, not to a run.
 - `--render-audio` cannot measure a TIDE rack today, and says so in its result.
 - "Needs an idle box" is one command away from being a fact rather than a mood.
 - A locked screen stopped nothing in this toolchain.
+
+## 2026-10-26
+
+**linux — E19: the linux VST3 cell passes animation, pixel diff and the int/enum menu clause in REAPER (scheduled run)**
+
+- A cold VM can make REAPER run ~44 s behind wall time, and nothing in the plug-in's trace shows it.
+- E82's rebuild trick works in a host, and its trace does not need a cable.
+- Dragging from a jack that already carries a cable picks that cable up
+- Under weston, a GMPI context menu and its submenu are separate override-redirect X windows
 
 ## 2026-09-08
 
