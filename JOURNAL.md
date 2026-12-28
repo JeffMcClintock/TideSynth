@@ -157,7 +157,7 @@ Measured, not inherited — and the sibling sources have **moved since 12-08**, 
 
 **Rotation:** done, two entries. With this entry `JOURNAL.md` was **65,795 bytes** with eight entries, so the two oldest (10-26 macos, then 10-26 linux) moved verbatim to the end of [JOURNAL-2026-10.md](JOURNAL-2026-10.md), bringing it to **55,964 bytes** with six — above the four-entry floor, and the most recent date carries one entry, so four is the binding floor. No new archive file was needed: both belong to a month that already has one, which is why the 09-10 glob hazard did not arise. `extract-lessons.py --check` reported stale **before** the rotation (this entry adds lessons) and is green after `--write`: **1,747 lessons from 409 entries, 178,752 bytes**.
 
-**Branch/PR:** `tide/win/2026-12-28-e57-guard-union` — this entry, **E97**, the `win` cell, the rotation and the regenerated `docs/lessons.md`. No `tests/**` change, deliberately. It will conflict with #679, #680 and #682 at the top of `JOURNAL.md` and in the `win` cell, which is A38's subject.
+**Branch/PR:** `tide/win/2026-12-28-e57-guard-union` — [#686](https://github.com/JeffMcClintock/TideSynth/pull/686) — this entry, **E97**, the `win` cell, the rotation and the regenerated `docs/lessons.md`. No `tests/**` change, deliberately. It will conflict with #679, #680 and #682 at the top of `JOURNAL.md` and in the `win` cell, which is A38's subject.
 
 ## 2026-11-02 — windows — E19: the win/VST3 cell passes pixel diff and int/enum in REAPER, run twice with identical numbers — and a stray click reached the developer's Outlook before the input gate existed (scheduled run)
 
