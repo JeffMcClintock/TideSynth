@@ -121,13 +121,13 @@ Measured, not inherited — and the sibling sources have **moved since 12-08**, 
 
 **So either PR merging ALONE turns `main` green and unblocks every other PR's required check.** That is the actionable half, and it is one merge.
 
-**The other half is why merge order is not free. Three negative controls, each a one-line mutation of a read-only copy, with the unmutated tree as the zero control (`N0 union rc=0`, 10 checks):**
+**The other half is why merge order is not free. Three negative controls, each a one-line mutation of a read-only copy, with the unmutated tree as the zero control (`MUT-0 union rc=0`, 10 checks):**
 
 | mutation | #680 | #683 | union |
 |---|---|---|---|
-| **N1** — Windows `VK_DELETE` maps to `keys::Right` instead of `keys::Delete` (`DrawingFrameWin.h:723`) | **rc=1**, `FAIL C2` | **rc=0 — MISSES IT** | rc=1, `FAIL C3` |
-| **N2** — mac `-keyDown:` remaps `NSDeleteFunctionKey` to `0x2E` again, i.e. **E57 defect C, mirrored** | **rc=0 — MISSES IT** | **rc=1**, `FAIL C1` | rc=1, `FAIL C1` |
-| **N3** — `case 0x2E:` bound to `DeleteSelection` again, so typing **`.`** deletes the selection | **rc=0 — MISSES IT** | **rc=1**, `FAIL B2` | rc=1, `FAIL B2` |
+| **MUT-1** — Windows `VK_DELETE` maps to `keys::Right` instead of `keys::Delete` (`DrawingFrameWin.h:723`) | **rc=1**, `FAIL C2` | **rc=0 — MISSES IT** | rc=1, `FAIL C3` |
+| **MUT-2** — mac `-keyDown:` remaps `NSDeleteFunctionKey` to `0x2E` again, i.e. **E57 defect C, mirrored** | **rc=0 — MISSES IT** | **rc=1**, `FAIL C1` | rc=1, `FAIL C1` |
+| **MUT-3** — `case 0x2E:` bound to `DeleteSelection` again, so typing **`.`** deletes the selection | **rc=0 — MISSES IT** | **rc=1**, `FAIL B2` | rc=1, `FAIL B2` |
 
 **Read the diagonal: each guard is blind to the defect on the OTHER lane's platform.** #683 asserts macOS passes AppKit's values through untranslated and that `gmpi::api::keys` equal them, but says nothing about what Windows and Linux send — so a Windows delete key wired to the wrong constant ships green. #680 asserts the constants and that `DrawingFrameWin.h`/`LinuxKeys.h` translate into them, but not that the mac backend has stopped remapping — so the original E57 defect, re-introduced, ships green. And only #683 fails when `0x2E` is bound again, which is the regression `gmpi_ui 526ac56` actually existed to fix.
 
@@ -155,7 +155,7 @@ Measured, not inherited — and the sibling sources have **moved since 12-08**, 
 
 **Next:** see the `win` cell. **For Jeff, and the first one is a single merge that unblocks five PRs:** (1) **Merging either #683 or #680 turns `main` green on `e57-delete-key` and unblocks every other PR's required check** — measured above, rc=0 both. (2) **But merge order is not free, and E97 is why**: the second one to merge needs `tests/e57_delete_key_probe.py` resolved by hand (6 hunks), and the union is what keeps both platforms' coverage. (3) **Six PRs now wait on you in two repos**, #679 at 49 days and #680 at 42, plus [GMPI_Wrappers#44](https://github.com/JeffMcClintock/GMPI_Wrappers/pull/44). (4) **This box skipped two scheduled weeks with no record but a gap** — A45. (5) The fifth `PROPOSED:` entry on #682 is still the one thing blocking E19's last win cell, and its recommendation is still (a).
 
-**Rotation:** done — see the entry's own PR body for the count.
+**Rotation:** done, two entries. With this entry `JOURNAL.md` was **65,795 bytes** with eight entries, so the two oldest (10-26 macos, then 10-26 linux) moved verbatim to the end of [JOURNAL-2026-10.md](JOURNAL-2026-10.md), bringing it to **55,964 bytes** with six — above the four-entry floor, and the most recent date carries one entry, so four is the binding floor. No new archive file was needed: both belong to a month that already has one, which is why the 09-10 glob hazard did not arise. `extract-lessons.py --check` reported stale **before** the rotation (this entry adds lessons) and is green after `--write`: **1,747 lessons from 409 entries, 178,752 bytes**.
 
 **Branch/PR:** `tide/win/2026-12-28-e57-guard-union` — this entry, **E97**, the `win` cell, the rotation and the regenerated `docs/lessons.md`. No `tests/**` change, deliberately. It will conflict with #679, #680 and #682 at the top of `JOURNAL.md` and in the `win` cell, which is A38's subject.
 
