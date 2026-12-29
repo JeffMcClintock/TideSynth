@@ -16,9 +16,9 @@ files, so it cannot drift from them, and adding a lesson means writing a
 **One line per bullet: the claim, not its working.** The journal's convention is
 that each Learned bullet opens with a bold claim and then argues it; this keeps
 the claim and drops the argument. Measured when this file was last written: the
-Learned sections are **525 KB** across **408** entries, so copying them
+Learned sections are **526 KB** across **409** entries, so copying them
 whole into a file every run reads would be worse than the 192 KB that triggered
-A8. This is **172 KB / 1742 lessons — 3.1x smaller**, and represents
+A8. This is **172 KB / 1743 lessons — 3.1x smaller**, and represents
 **every** entry that has a lesson, none dropped.
 
 **To read the working**, find the entry by its date and machine — in
@@ -36,6 +36,12 @@ is regenerated from the journals, so a lesson that no longer holds is corrected
 by a newer entry saying so. The lever nobody has pulled yet: drop `SOURCES`'
 archive file once its lessons are genuinely spent, which halves this at a
 stroke — that is a judgement call and belongs to Jeff, not to a run.
+
+## 2026-12-29
+
+**linux — no item: #684 is red only because it carries `main`'s stale `e57-delete-key` guard, reproduced here in four arms; E19 and E94 are still claimed by open `tide/win/*` PRs (scheduled run)**
+
+- when a lane's own no-item PR is still open, the next no-item entry belongs on that branch
 
 ## 2026-11-02
 
