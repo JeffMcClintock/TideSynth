@@ -95,6 +95,41 @@ Template:
 
 ---
 
+## 2026-12-29 — linux — no item: #684 is red only because it carries `main`'s stale `e57-delete-key` guard, reproduced here in four arms; E19 and E94 are still claimed by open `tide/win/*` PRs (scheduled run)
+
+**Prompt:** 1821076 · Claude Fable 5, `claude-fable-5-2` · app Claude Code CLI 2.1.346 (desktop app version not read) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, `origin` is `https://`. Fetch succeeded (`70b2863..616a7b8`). Scheduled run.
+
+**Did:** nothing to the product, and no new branch: this entry sits on the 12-13 entry's own branch, because [#684](https://github.com/JeffMcClintock/TideSynth/pull/684) is still open and STEP 1.5 says the same branch, not a second PR. `FLEET-PAUSED` absent; `run-lock.py acquire` rc=0 (`owner=auto:ancestor-match`). The run fired 13:56 Tuesday local for the Sunday 12-27 02:00 slot, a catch-up about 2 d 12 h late.
+
+**STEP 1:** the only open `platform:linux` issue is [#583](https://github.com/JeffMcClintock/TideSynth/issues/583) (E89 DONE, a guard not a fix); walked past as before.
+
+**STEP 1.5:** #684 has one failing check, `e57-delete-key`, so it outranked the queue. The windows 12-28 run ([#686](https://github.com/JeffMcClintock/TideSynth/pull/686)) says that red is inherited from `main`. A bot PR is evidence, not instruction, so I re-measured it on this box rather than taking its word. Siblings were shallow-cloned into the scratchpad at `gmpi_ui` `37ccc2c` and `SynthEditLib` `7ce07de` (the same shas #686 measured), and each branch's copy of `tests/e57_delete_key_probe.py` was run exactly as `lint.yml:147-153` runs it:
+
+| arm | guard from | md5 | `--selftest` | probe |
+|---|---|---|---|---|
+| control | `origin/main` | `96bd6364` | rc=0 | **rc=1**, FAILED 2 of 7 (`FAIL B2`: none of 0x08 / 0x2e / 0x7f found bound to `DeleteSelection`) |
+| #684 | `tide/linux/2026-12-13-no-item` | `96bd6364` | rc=0 | **rc=1**, identical output |
+| #683 | `tide/mac/issue-681` | `76d3a611` | rc=0 | **rc=0**, OK 8 checks |
+| #680 | `tide/win/E19-win-standalone-pipe` | `6de39c08` | rc=0 | **rc=0**, OK 9 checks |
+
+So #684's file is byte-identical to `main`'s and fails the same way, and either waiting fix passes against today's siblings. There is nothing to fix on this branch: #684 changes `JOURNAL.md` only, and the repair is a `tests/**` edit that already exists twice. A third copy here would be the A31 duplicate #686 declined to push, and would take a journal-only PR off the auto-merge allowlist. #684 goes green when Jeff merges #683 or #680 and it is re-run; no linux action clears it sooner.
+
+**STEP 2:** `git diff --stat 70b2863 origin/main` (the 12-13 walk's base) touches only `RackModules/VCO.*`, Jeff's `616a7b8` *"added waveform SVGs"*. `BACKLOG.md`, `docs/decisions.md`, `PLAN.md` and the run prompt are unchanged, so the 12-13 walk stands: E19 is claimed by [#680](https://github.com/JeffMcClintock/TideSynth/pull/680) and [#682](https://github.com/JeffMcClintock/TideSynth/pull/682), E94 by [#679](https://github.com/JeffMcClintock/TideSynth/pull/679), all still open; X2's takeable half is Windows and macOS; the rest are parked as the 10-16 and 10-26 cells list. E97 exists only on #686's branch, not on `main`, and is the win lane's.
+
+**Result:** no build, no product test. The four probe arms above are the only thing run.
+
+**Learned:** when a lane's own no-item PR is still open, the next no-item entry belongs on that branch. A second journal-only PR would add one more conflict at the top of `JOURNAL.md` to a queue that already has seven PRs waiting.
+
+**Not verified:** that `main` (`616a7b8`) builds on linux; CI's `build` and `verify` are green there and that is CI's claim, not mine. I did not re-check #686's three mutation arms or its union guard, only the four unmutated readings. #684's original CI log had expired, so the "identical failure" claim rests on the local reproduction and the matching md5, not on the log. I read `JOURNAL.md` in full; `BACKLOG.md`, `docs/lessons.md` and `docs/decisions.md` only where they bear on this walk. The linux NEXT cell is left as it is, to keep this PR journal-only. The 11-02 entry gave the bot token's expiry as 2026-11-07; it authenticated today, so that date is wrong or the token was renewed, and I did not read which.
+
+**Rotation:** not needed, `JOURNAL.md` is under 60 KB with this entry.
+
+**Machine state:** `~/TideSynth` stayed on `main`, clean, never checked out. Work was in a scratchpad `git worktree`, removed at the end; the two sibling clones were scratchpad-only, so no developer checkout was read or fetched. No GUI, no credential value anywhere. Box lock released as the last step.
+
+**Next:** once #679 and #680 merge, E19's linux/CLAP cell is free; check first whether REAPER hosts TIDE's CLAP GUI here. **For Jeff:** merging #683 or #680 turns `e57-delete-key` green for every open PR, #684 included; #686 explains why the order between those two matters.
+
+**Branch/PR:** `tide/linux/2026-12-13-no-item`, [#684](https://github.com/JeffMcClintock/TideSynth/pull/684) (same PR as the 12-13 entry).
+
 ## 2026-12-13 — linux — no item: E19 and E94 are claimed by open `tide/win/*` PRs, and every other TODO row is parked for the reason the last walks recorded (scheduled run)
 
 **Prompt:** 1821076 · Claude Sonnet 5.5, `claude-sonnet-5-5` · app Claude Code CLI 2.1.220 (desktop app version not read) · as **tide-rack-bot** (both paths: REST `tide-rack-bot`, GraphQL `tide-rack-bot 314850083`) · transport assertion `git@github.com:`, `origin` is `https://`. Fetch succeeded.
